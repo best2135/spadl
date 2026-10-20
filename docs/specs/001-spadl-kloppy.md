@@ -1,6 +1,6 @@
 # 001: SPADL definitions and kloppy → SPADL converter
 
-- **Status:** draft
+- **Status:** approved (2026-10-20, with the recommended decisions)
 - **Milestone:** v0.1 · **Requirements:** FR-1, FR-2, FR-3, NFR-1, NFR-6, NFR-10, NFR-11
 - **Research:** `docs/research/002-kloppy-spadl.md` (and 001 for SPADL background)
 - **Replaces:** the Go draft of this spec (ADR 0005; in git history and branch `feat/001-spadl-statsbomb`)
@@ -28,8 +28,11 @@ from spadlstream import spadl
 dataset = statsbomb.load(event_data="7584.json", lineup_data="7584_lineups.json")
 actions = spadl.from_kloppy(dataset, game_id=7584)
 
+
 def from_kloppy(dataset: EventDataset, game_id: str | int | None = None) -> pd.DataFrame: ...
-def add_names(actions: pd.DataFrame) -> pd.DataFrame: ...   # returns a copy with type/result/bodypart_name
+def add_names(
+    actions: pd.DataFrame,
+) -> pd.DataFrame: ...  # returns a copy with type/result/bodypart_name
 ```
 - `game_id` defaults to `dataset.metadata.game_id` (StatsBomb leaves it `None`).
 - **Columns** (this order): `game_id, original_event_id, action_id, period_id, time_seconds, team_id, player_id, start_x, start_y, end_x, end_y, type_id, result_id, bodypart_id`. Names and IDs as socceraction 1.5.3 `spadl.config`.
@@ -71,7 +74,7 @@ Code ported from socceraction (MIT) keeps an attribution header; `NOTICE` alread
 - CI matrix: Python 3.10 and 3.13; kloppy minimum (3.17.0) and latest.
 
 ## Acceptance criteria
-- [ ] `actiontypes`, `results`, `bodyparts`, `field_length`, `field_width` equal socceraction 1.5.3's `spadl.config` (test hard-codes the expected lists, so it runs without socceraction).
+- [x] `actiontypes`, `results`, `bodyparts`, `field_length`, `field_width` equal socceraction 1.5.3's `spadl.config` (test hard-codes the expected lists, so it runs without socceraction).
 - [ ] Each row of the mapping table in research 002 §1 has a parametrized test on a synthetic kloppy event (incl. set-piece variants, `None` pass result → dropped, own goal → bad_touch/owngoal, second yellow → red_card, goalkeeper override order).
 - [ ] `_parse_bodypart`: every qualifier branch and the default, tested.
 - [ ] End location: pass → receiver, carry → end, shot → result coordinates, else start, else `None`; tested per type.
@@ -91,7 +94,7 @@ Code ported from socceraction (MIT) keeps an attribution header; `NOTICE` alread
 - Empty dataset → empty DataFrame with the right columns and dtypes.
 - Ties in `time_seconds`: original event order kept (stable sort).
 
-## Decisions (maintainer to confirm)
+## Decisions (approved 2026-10-20)
 1. **Reference = socceraction's kloppy converter with exactly two patches** (`CustomCoordinateSystem`, `STATIC_HOME_AWAY`), per ADR 0005. All other rules reproduced as-is, including the differences from the direct converter (research 002 surprise E) and bug C (#953). Rule fixes come later as separate specs with their own golden allowances. *Recommended:* zero-diff golden tests are the simplest proof of correctness.
 2. **IDs stay as kloppy gives them** (strings for StatsBomb), matching the reference. Casting to int would match socceraction's *direct* converter but diverge from the reference. *Recommended:* keep strings; revisit if VAEP/xT code needs ints.
 3. **Parquet dropped from v0.1** (needs `pyarrow`; FR-3 only asks for CSV/JSON). `API.md` updated to match.
@@ -112,3 +115,4 @@ Code ported from socceraction (MIT) keeps an attribution header; `NOTICE` alread
 
 ## Changelog
 - 2026-10-20: rewritten for Python + kloppy (ADR 0005) from research 002; replaces the Go draft.
+- 2026-10-20: approved. PR 1 (scaffolding, CI, `config.py`) done; mypy runs per Python version because pandas-stubs ≥ 3 needs ≥ 3.11 typing.

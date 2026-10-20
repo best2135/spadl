@@ -30,8 +30,8 @@ from kloppy import statsbomb
 from spadlstream import spadl
 
 dataset = statsbomb.load(event_data="7584.json", lineup_data="7584_lineups.json")
-actions = spadl.from_kloppy(dataset, game_id=7584)    # pandas DataFrame, socceraction columns
-actions = spadl.add_names(actions)                    # + type_name, result_name, bodypart_name
+actions = spadl.from_kloppy(dataset, game_id=7584)  # pandas DataFrame, socceraction columns
+actions = spadl.add_names(actions)  # + type_name, result_name, bodypart_name
 ```
 
 ```console

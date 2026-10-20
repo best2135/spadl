@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spadlstream"
+version = "0.1.0.dev0"
+description = "Real-time football analytics: provider events via kloppy, converted to SPADL and streamed."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.10"
+authors = [{ name = "Dhruv Kathiravan" }]
+keywords = ["football", "soccer", "spadl", "kloppy", "analytics", "streaming"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Typing :: Typed",
+]
+dependencies = [
+    "kloppy>=3.17",
+    "pandas>=2.0",
+]
+
+[project.urls]
+Repository = "https://github.com/best2135/spadl"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.15",
+    "pandas-stubs>=2.0",
+    "pytest>=8.0",
+    "ruff>=0.15",
+]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "N", "RUF"]
+
+[tool.mypy]
+files = ["src"]
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+xfail_strict = true
+markers = [
+    "golden: compares against the socceraction reference on downloaded matches (skips offline)",
+]

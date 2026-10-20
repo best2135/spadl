@@ -8,7 +8,7 @@ from kloppy import statsbomb
 from spadlstream import spadl
 
 dataset = statsbomb.load(event_data="events/7584.json", lineup_data="lineups/7584.json")
-actions = spadl.from_kloppy(dataset, game_id=7584)   # pandas DataFrame
+actions = spadl.from_kloppy(dataset, game_id=7584)  # pandas DataFrame
 ```
 - Columns and type/result/bodypart IDs identical to socceraction's SPADL (`game_id, original_event_id, action_id, period_id, time_seconds, team_id, player_id, start_x, start_y, end_x, end_y, type_id, result_id, bodypart_id`), so existing VAEP/xT code works unchanged. Team, player and event IDs keep kloppy's types (strings for StatsBomb); dtypes in spec 001.
 - `spadl.actiontypes`, `spadl.results`, `spadl.bodyparts`: name lists in ID order; `spadl.add_names(actions)` adds `*_name` columns.
@@ -41,8 +41,9 @@ Headers: `Nats-Msg-Id: <provider>:<event_id>:<revision>`, `Spadl-Schema: v1`. `a
 ## 5. Live client (v0.5, sketch)
 ```python
 c = spadlstream.Client("nats://localhost:4222")
-df = c.actions(game_id=7584)          # DataFrame, socceraction columns
-for msg in c.live(game_id=7584): ...
+df = c.actions(game_id=7584)  # DataFrame, socceraction columns
+for msg in c.live(game_id=7584):
+    ...
 ```
 
 ## 6. Model files (v0.3, sketch)

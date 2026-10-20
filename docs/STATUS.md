@@ -11,10 +11,11 @@ _Update at the end of every session._
 - 2026-10-20: Research 002: socceraction's kloppy path breaks on kloppy ≥ 3.17 (fix: `CustomCoordinateSystem`) and mirrors second halves (wrong orientation, `HOME_AWAY` vs `STATIC_HOME_AWAY`). With both patches, kloppy 3.16 and 3.19 give identical output on match 7584.
 - 2026-10-20: Started a Go implementation (branch `feat/001-spadl-statsbomb`, not merged), then switched to **all Python with kloppy** (ADR 0005): socceraction is unmaintained, kloppy is maintained and already loads 14 providers. The Go branch is kept for reference only.
 - 2026-10-20: Spec 001 rewritten for Python + kloppy (draft): `from_kloppy`, CLI, golden harness vs the patched reference; minimum kloppy 3.17.
+- 2026-10-20: Research 002 reviewed and spec 001 approved (recommended decisions). PR 1 on `feat/001-spadl-kloppy`: `pyproject.toml` (uv, hatchling), SPADL constants, tests, CI (Python 3.10/3.13 × kloppy 3.17.0/latest). Verified locally on 3.13 + kloppy 3.19.1 and 3.10 + kloppy 3.17.0; CI hasn't run (no remote yet).
 
 ## Next
-1. **Maintainer:** review research 002 (`docs/research/002-kloppy-spadl.md`) and approve spec 001 (`docs/specs/001-spadl-kloppy.md`), incl. its 3 decisions.
-2. Branch `feat/001-spadl-kloppy` → `pyproject.toml` (uv), CI, tests from spec → code.
+1. Spec 001 PR 2: `spadl/kloppy.py` + `base.py` (`from_kloppy`) and `add_names`, tests first.
+2. PR 3: golden harness (`tools/golden/`, `golden` dependency group). PR 4: CLI.
 
 ## Blockers
 - Rename GitHub repo `best2135/spadl` → `spadlstream` and add it as `origin`.

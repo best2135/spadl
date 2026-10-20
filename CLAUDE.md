@@ -32,7 +32,7 @@ Rules for AI agents in this repo. Read this, then `docs/STATUS.md`, at the start
 - Don't write provider parsers: use kloppy, and fix kloppy upstream when needed.
 
 ## Commands
-Not set up yet (arrive with the v0.1 scaffolding PR, spec 001):
+Setup: `uv sync`. Verifier (CI runs the same, plus Python 3.10/3.13 × kloppy minimum/latest):
 ```
 uv run ruff check && uv run ruff format --check   # lint + format
 uv run mypy                                       # strict, src/

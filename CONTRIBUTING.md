@@ -28,6 +28,15 @@ Rules:
 7. **Skip research/spec for tiny tasks** (typos, config).
 8. **New docs only for real needs;** prefer a section in an existing doc.
 
+## Development setup
+Requires [uv](https://docs.astral.sh/uv/).
+```
+uv sync                                            # create .venv with dev tools
+uv run ruff check && uv run ruff format --check    # lint + format
+uv run mypy                                        # type-check src/ (strict)
+uv run pytest                                      # tests
+```
+
 ## Git: GitHub Flow
 - `main` is protected and always releasable; CI must pass to merge.
 - Branches from `main`: `feat/NNN-name`, `fix/name`, `docs/…`, `chore/…`; short-lived.
