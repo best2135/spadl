@@ -52,6 +52,7 @@ $ docker compose up -d                               # NATS with JetStream on lo
 $ spadlstream replay --provider statsbomb --events 7584.json --lineups 7584_lineups.json \
       --game-id 7584 --speed 10 &                    # match time, 10x faster
 $ spadlstream consume --match 7584 --from-start      # one JSON action per line
+$ spadlstream serve                                  # live xT + match state (v0.3)
 ```
 
 ## Architecture

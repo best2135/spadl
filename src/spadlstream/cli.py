@@ -10,6 +10,7 @@ import contextlib
 import json
 import logging
 import os
+import signal
 import sys
 from pathlib import Path
 
@@ -18,6 +19,7 @@ from kloppy import statsbomb
 from kloppy.domain import EventDataset
 
 from . import __version__, stream
+from .processors import match_metadata
 from .spadl import from_kloppy, stream_dataset
 
 logger = logging.getLogger(__name__)
@@ -33,7 +35,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "train-xt":
         return _train_xt(args, argv)
     try:
-        return asyncio.run(_replay(args) if args.command == "replay" else _consume(args))
+        commands = {"replay": _replay, "consume": _consume, "serve": _serve}
+        return asyncio.run(commands[args.command](args))
     except KeyboardInterrupt:
         return 0
 
@@ -73,6 +76,10 @@ def _parser() -> argparse.ArgumentParser:
     consume.add_argument("--match", required=True, type=_subject_token, help="match ID on NATS")
     consume.add_argument("--from-start", action="store_true", help="include earlier actions")
     consume.add_argument("--nats", default=nats_url, help=f"server URL (default: {nats_url})")
+
+    serve = commands.add_parser("serve", help="run the xT and match-state processors")
+    serve.add_argument("--nats", default=nats_url, help=f"server URL (default: {nats_url})")
+    serve.add_argument("--model", type=Path, help="xT model file (default: the shipped grid)")
 
     train = commands.add_parser("train-xt", help="train and gate an xT model on StatsBomb data")
     train.add_argument(
@@ -138,6 +145,7 @@ async def _replay(args: argparse.Namespace) -> int:
                 provider=args.provider,
                 speed=args.speed,
                 start=args.start,
+                metadata=match_metadata(dataset.metadata, args.game_id, args.provider),
             )
         finally:
             await nc.close()
@@ -170,6 +178,34 @@ async def _consume(args: argparse.Namespace) -> int:
     except BrokenPipeError:
         _silence_stdout()
         return 1
+    finally:
+        await nc.close()
+    return 0
+
+
+async def _serve(args: argparse.Namespace) -> int:
+    from . import processors
+    from .models import xt
+
+    try:
+        model = xt.load(args.model)
+        nc = await _connect(args.nats)
+    except Exception as e:  # CLI boundary
+        print(f"spadlstream: error: {e}", file=sys.stderr)
+        return 1
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        loop.add_signal_handler(sig, stop.set)
+    try:
+        js = nc.jetstream()
+        procs = processors.Processors(js, model)
+        await procs.setup()
+        logger.info("serving: xT model %s, NATS %s", model.version, args.nats)
+        await asyncio.gather(
+            processors.consume(js, "xt", procs.handle_xt, stop),
+            processors.consume(js, "state", procs.handle_state, stop, in_order=True),
+        )
     finally:
         await nc.close()
     return 0

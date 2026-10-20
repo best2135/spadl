@@ -7,54 +7,23 @@ Needs JetStream at ``$SPADLSTREAM_NATS`` (default ``nats://localhost:4222``, e.g
 import asyncio
 import contextlib
 import logging
-import os
 import signal
 import subprocess
 import sys
 import time
-import uuid
 from collections.abc import Iterator
 from pathlib import Path
 
 import pandas as pd
 import pytest
-from kloppy import statsbomb
 from kloppy.domain import EventDataset
 
 from spadlstream import cli, spadl, stream
 from spadlstream.spadl import StreamedAction
 
-from ..golden.test_golden import _download
+from .conftest import URL, new_game_id
 
 pytestmark = [pytest.mark.nats, pytest.mark.golden]
-
-URL = os.environ.get("SPADLSTREAM_NATS", stream.DEFAULT_URL)
-MATCH = 7584
-
-
-@pytest.fixture(scope="module", autouse=True)
-def nats_server() -> None:
-    async def probe() -> None:
-        nc = await stream.connect(URL, timeout=2)
-        await nc.close()
-
-    try:
-        asyncio.run(probe())
-    except Exception as e:
-        if os.environ.get("SPADLSTREAM_REQUIRE_NATS") == "1":
-            raise
-        pytest.skip(f"no NATS server at {URL}: {e!r}")
-
-
-@pytest.fixture(scope="module")
-def match() -> tuple[Path, Path, EventDataset]:
-    events, lineups = _download("events", MATCH), _download("lineups", MATCH)
-    with events.open("rb") as e, lineups.open("rb") as ln:
-        return events, lineups, statsbomb.load(event_data=e, lineup_data=ln)
-
-
-def new_game_id() -> str:
-    return f"test-{uuid.uuid4().hex[:12]}"
 
 
 async def stored(game_id: str) -> list[StreamedAction]:

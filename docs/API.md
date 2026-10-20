@@ -21,7 +21,7 @@ spadlstream convert --provider statsbomb --events FILE --lineups FILE
 spadlstream replay  --provider statsbomb --events FILE --lineups FILE --game-id ID
                     [--speed 1|10|max] [--start PERIOD:MM:SS] [--nats URL]  # v0.2
 spadlstream consume --match ID [--from-start] [--nats URL]          # v0.2
-spadlstream serve   [--config FILE] [--nats URL]                    # v0.3/v0.4
+spadlstream serve   [--nats URL] [--model FILE]                     # v0.3: xT + match-state processors
 spadlstream --version
 ```
 `--nats` defaults to `$SPADLSTREAM_NATS` or `nats://localhost:4222`; game IDs on NATS must match `[A-Za-z0-9_-]+`. `replay` resumes after the last stored action of that game ID; `consume` prints one JSON payload per line until Ctrl-C. Exit codes: 0 ok, 1 runtime error (incl. NATS unreachable), 2 usage error. Logs to stderr, data to stdout unless `--out`. `--game-id` becomes an integer when it is all digits. JSON is an array of records with `null` for missing values.
@@ -31,9 +31,12 @@ spadlstream --version
 |---|---|
 | `spadl.v1.match.<game_id>.action` | `{key, provider, revision, action}` |
 | `spadl.v1.match.<game_id>.correction` | `{key, op: upsert\|delete, revision, action?}` |
-| `spadl.v1.match.<game_id>.xt` / `.state` | xT value per key / match state snapshot |
+| `spadl.v1.match.<game_id>.xt` | `{key, revision, model, xt}` (`xt` null where not rated); stream `INSIGHTS` |
+| `spadl.v1.match.<game_id>.state` | match-state snapshot (as `MATCH_STATE`); stream `INSIGHTS` |
 
 Stream `ACTIONS` (file storage, 6 h dedup window). Headers: `Nats-Msg-Id: <game_id>:<key>:<revision>`, `Spadl-Schema: v1`. `action` uses SPADL names (`"type": "pass"`), not IDs; positional `action_id` is not sent.
+
+KV buckets (spec 005): `MATCHES` (`<game_id>` → `{schema, game_id, provider, home_team_id, away_team_id, teams}`, written by `replay`), `MATCH_STATE` (`<game_id>` → `{schema, game_id, seq, actions, score, shots, xt, timeline}`, written by the match-state processor).
 
 **Stable keys** (spec 002): `<provider>:<event_id>`; synthetic dribbles `<provider>:<prev_event_id>><next_event_id>#dribble`.
 

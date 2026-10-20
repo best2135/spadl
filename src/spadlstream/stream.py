@@ -14,13 +14,15 @@ import math
 import re
 import time
 from collections.abc import AsyncGenerator, Awaitable, Callable, Iterable
+from typing import Any
 
 import nats
 from nats.aio.client import Client
 from nats.errors import ConnectionClosedError
 from nats.js import JetStreamContext
-from nats.js.api import DeliverPolicy, StorageType, StreamConfig
+from nats.js.api import DeliverPolicy, KeyValueConfig, StorageType, StreamConfig
 from nats.js.errors import NotFoundError
+from nats.js.kv import KeyValue
 
 from .spadl import config
 from .spadl.streaming import StreamedAction
@@ -29,6 +31,9 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_URL = "nats://localhost:4222"
 STREAM = "ACTIONS"
+INSIGHTS = "INSIGHTS"
+MATCHES = "MATCHES"  # KV: match metadata, written by replay (spec 005)
+MATCH_STATE = "MATCH_STATE"  # KV: match state, written by the match-state processor
 SCHEMA = "v1"
 DUPLICATE_WINDOW = 6 * 3600.0  # a match plus margin; the server default is 120 s
 REVISION = 0  # corrections arrive in v0.6
@@ -90,14 +95,21 @@ async def connect(url: str = DEFAULT_URL, timeout: float = 5.0) -> Client:
 
 async def ensure_stream(js: JetStreamContext) -> None:
     """Create or update the ``ACTIONS`` stream (idempotent)."""
+    await _ensure(js, STREAM, ["spadl.v1.match.*.action", "spadl.v1.match.*.correction"])
+
+
+async def ensure_streams(js: JetStreamContext) -> None:
+    """Create or update ``ACTIONS`` and ``INSIGHTS`` (idempotent)."""
+    await ensure_stream(js)
+    await _ensure(js, INSIGHTS, ["spadl.v1.match.*.xt", "spadl.v1.match.*.state"])
+
+
+async def _ensure(js: JetStreamContext, name: str, subjects: list[str]) -> None:
     wanted = StreamConfig(
-        name=STREAM,
-        subjects=["spadl.v1.match.*.action", "spadl.v1.match.*.correction"],
-        storage=StorageType.FILE,
-        duplicate_window=DUPLICATE_WINDOW,
+        name=name, subjects=subjects, storage=StorageType.FILE, duplicate_window=DUPLICATE_WINDOW
     )
     try:
-        info = await js.stream_info(STREAM)
+        info = await js.stream_info(name)
     except NotFoundError:
         await js.add_stream(wanted)
         return
@@ -106,6 +118,11 @@ async def ensure_stream(js: JetStreamContext) -> None:
         wanted.duplicate_window,
     ):
         await js.update_stream(wanted)
+
+
+async def bucket(js: JetStreamContext, name: str) -> KeyValue:
+    """Open a KV bucket, creating it if needed (idempotent)."""
+    return await js.create_key_value(KeyValueConfig(bucket=name, storage=StorageType.FILE))
 
 
 @dataclasses.dataclass
@@ -125,6 +142,7 @@ async def replay(
     start: tuple[int, float] | None = None,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     clock: Callable[[], float] = time.monotonic,
+    metadata: dict[str, Any] | None = None,
 ) -> ReplayResult:
     """Publish ``actions`` in order, paced by match time.
 
@@ -132,8 +150,12 @@ async def replay(
     divided by ``speed``; there is no wait across a period change. ``start=(period, seconds)``
     skips earlier actions. If the subject already holds messages, actions up to and including
     the last stored key are skipped (resume after a crash; spec 003, decision 2).
+    ``metadata`` (spec 005) is written to the ``MATCHES`` KV bucket before any action.
     """
     await ensure_stream(js)
+    if metadata is not None:
+        matches = await bucket(js, MATCHES)
+        await matches.put(str(game_id), json.dumps(metadata).encode())
     target = subject(game_id)
     resume_after = await _last_key(js, target)
     result = ReplayResult()
@@ -199,12 +221,17 @@ async def messages(
 
 __all__ = [
     "DEFAULT_URL",
+    "INSIGHTS",
+    "MATCHES",
+    "MATCH_STATE",
     "Client",
     "ReplayResult",
+    "bucket",
     "connect",
     "decode",
     "encode",
     "ensure_stream",
+    "ensure_streams",
     "messages",
     "replay",
     "subject",

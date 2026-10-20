@@ -3,7 +3,7 @@
 _Update at the end of every session._
 
 ## Current milestone
-**v0.1** code complete (release pending). **v0.2: NATS, replay, streaming converter** code complete (`docs/DESIGN.md` §3)
+**v0.1** code complete (release pending). **v0.2** code complete. **v0.3: xT + match state** code complete (`docs/DESIGN.md` §3)
 
 ## Done
 - 2026-10-20: Planned the project; bootstrapped docs (README, CONTRIBUTING, CLAUDE.md, DESIGN, API, ADRs, LICENSE, NOTICE).
@@ -22,16 +22,18 @@ _Update at the end of every session._
 - 2026-10-20: Research 004 (xT, match state): socceraction's xT reproduced to 1.4e-17 with a vectorised solve (0.7 ms vs 0.5 s); out-of-sample Brier skill ≈ +3 % between World Cups, grids correlate 0.98; SPADL score == official score on 128/128 matches; interpolated xT broken on SciPy ≥ 1.14; messages lack the home team.
 - 2026-10-20: Maintainer decided to ship a trained xT grid (with StatsBomb attribution; agreement not verified). Spec 004 drafted.
 - 2026-10-20: Spec 004 approved and implemented: `spadlstream.models.xt` (port of socceraction's xT, equal within 1e-12 on the golden matches), `spadl.play_left_to_right`, `spadlstream train-xt` with evaluation gate and model card. Shipped grid: gate skill +3.6 % on held-out WC 2022, refit on 508 matches (WC 2018/2022, La Liga 2015/16), reproducible from its card. 223 tests.
+- 2026-10-20: Spec 005 approved and implemented: `MATCHES` metadata written by `replay`; xT and match-state processors (`spadlstream serve`) publishing to `INSIGHTS` and `MATCH_STATE`. Live xT == batch xT for every action of 7584; state == batch and the official 3–2; a crash between KV write and ack recovers exactly. 234 tests. **v0.3 code complete.**
 - Maintainer authorised the agent (2026-10-20) to merge its own PRs and push `main` (private repo); no tags or releases.
 
 ## Next
 1. v0.1 release: PyPI publishing workflow (chore), README/STATUS, tag `v0.1.0` (maintainer).
-2. **Maintainer:** approve spec 005 (`docs/specs/005-processors.md`: `MATCHES` metadata, xT and match-state processors, `serve`), incl. its 3 decisions.
+2. v0.4: research + spec for the HTTP/WebSocket API and the dashboard (`docker compose up` demo).
 
 ## Blockers
 - None. `origin` = `https://github.com/best2135/spadl.git` (added 2026-10-20, still empty). Optional: rename the repo to `spadlstream`.
 
 ## Open questions
+- Match-state processor ≈ 340 actions/s (one message at a time); per-match parallelism if backlogs matter. Dev servers accumulate test matches: `docker compose down -v` clears them.
 - Throughput vs NFR-4 (50k actions/s): conversion ≈ 20k/s, `replay --speed max` ≈ 2.5k/s (one ack per publish). Needs pipelined publishing and profiling; not blocking.
 - kloppy: `statsbomb.load` with file paths leaves streams unclosed (`ResourceWarning`). Worth an upstream issue (maintainer to file or approve).
 - Bug C (`not_headed_shot`) compatibility: decide after socceraction#953 gets an answer, or by v0.1 release.
