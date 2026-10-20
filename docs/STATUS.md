@@ -24,6 +24,8 @@ _Update at the end of every session._
 - 2026-10-20: Spec 004 approved and implemented: `spadlstream.models.xt` (port of socceraction's xT, equal within 1e-12 on the golden matches), `spadl.play_left_to_right`, `spadlstream train-xt` with evaluation gate and model card. Shipped grid: gate skill +3.6 % on held-out WC 2022, refit on 508 matches (WC 2018/2022, La Liga 2015/16), reproducible from its card. 223 tests.
 - 2026-10-20: Spec 005 approved and implemented: `MATCHES` metadata written by `replay`; xT and match-state processors (`spadlstream serve`) publishing to `INSIGHTS` and `MATCH_STATE`. Live xT == batch xT for every action of 7584; state == batch and the official 3–2; a crash between KV write and ack recovers exactly. 234 tests. **v0.3 code complete.**
 - 2026-10-21: Research 005 (API, dashboard, compose demo; prototype with Starlette + uvicorn inside `serve`): publish → WebSocket p99 17–26 ms (NFR-3 holds); gapless join = subscribe, then read `MATCH_STATE`; a static SVG dashboard works with no build step. Found: `.state` snapshots carry the whole timeline (102 MB per match in `INSIGHTS`, no retention limit); kloppy 3.19's wheel bundles 217 MB of provider sample files; idle RSS 86 MB with pandas (NFR-5 says 50); a WebSocket waiting on NATS blocks shutdown (fix verified).
+- 2026-10-21: Maintainer approved research 005's recommendations: Starlette, `.state` as a delta, NFR-5 revised (~150 MB idle), the 2022 final (3869685) as the demo match, API tests in CI + a manual browser check per release.
+- 2026-10-21: Fix: processor speed (scalar xT lookup, no timeline deep copy): 340 → ~500 actions/s, outputs unchanged. 235 tests.
 - Maintainer authorised the agent (2026-10-20) to merge its own PRs and push `main` (private repo); no tags or releases.
 
 ## Next
@@ -34,7 +36,7 @@ _Update at the end of every session._
 - None. `origin` = `https://github.com/best2135/spadl.git` (added 2026-10-20, still empty). Optional: rename the repo to `spadlstream`.
 
 ## Open questions
-- Match-state processor ≈ 340 actions/s (one message at a time); per-match parallelism if backlogs matter. Dev servers accumulate test matches: `docker compose down -v` clears them.
+- Match-state processor ≈ 500 actions/s after the 2026-10-21 speed fix (was 340), bound by ~5 NATS round trips per action; per-match parallelism if backlogs matter. Dev servers accumulate test matches: `docker compose down -v` clears them.
 - Throughput vs NFR-4 (50k actions/s): conversion ≈ 20k/s, `replay --speed max` ≈ 2.5k/s (one ack per publish). Needs pipelined publishing and profiling; not blocking.
 - kloppy 3.19 wheel includes `kloppy/tests/files` (217 MB of provider samples; 3.18 was 0.3 MB). Upstream issue (maintainer to file or approve); images must delete it (NFR-11).
 - kloppy: `statsbomb.load` with file paths leaves streams unclosed (`ResourceWarning`). Worth an upstream issue (maintainer to file or approve).

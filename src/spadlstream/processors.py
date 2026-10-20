@@ -7,14 +7,12 @@ with compare-and-set, so each action is applied exactly once (NFR-2).
 """
 
 import asyncio
-import copy
 import json
 import logging
 import math
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-import pandas as pd
 from kloppy.domain import Ground, Metadata
 from nats.aio.msg import Msg
 from nats.js import JetStreamContext
@@ -24,7 +22,7 @@ from nats.js.kv import KeyValue
 
 from . import stream
 from .models import xt
-from .spadl import config, play_left_to_right
+from .spadl import config
 from .spadl.streaming import StreamedAction
 
 logger = logging.getLogger(__name__)
@@ -34,6 +32,7 @@ ACTIONS_SUBJECT = "spadl.v1.match.*.action"
 _SHOTS = {config.actiontypes.index(t) for t in ("shot", "shot_penalty", "shot_freekick")}
 _SUCCESS = config.results.index("success")
 _OWNGOAL = config.results.index("owngoal")
+_MOVES = {config.actiontypes.index(t) for t in ("pass", "cross", "dribble")}  # as xt.rate
 _LAST_REGULAR_PERIOD = 4  # period 5 is the penalty shoot-out
 
 
@@ -90,8 +89,11 @@ def apply(
     (research 004 §5). Shots: shots of any kind, periods 1-4. xT: sum and timeline of rated
     actions.
     """
-    new = copy.deepcopy(state)
-    new["seq"], new["actions"] = seq, state["actions"] + 1
+    # Copy only what changes: deep-copying the timeline made late-match actions slow.
+    new = {**state, "seq": seq, "actions": state["actions"] + 1}
+    for totals in ("score", "shots", "xt"):
+        new[totals] = dict(state[totals])
+    new["timeline"] = list(state["timeline"])
     team = action.team_id
     if team is None or team not in new["score"]:
         return new
@@ -110,10 +112,27 @@ def apply(
 
 
 def xt_value(model: xt.XTModel, action: StreamedAction, home_team_id: str) -> float | None:
-    """xT of one action, oriented for its team; ``None`` where xT doesn't rate it."""
-    row = pd.DataFrame([vars(action)])
-    value = float(xt.rate(model, play_left_to_right(row, home_team_id))[0])
-    return None if math.isnan(value) else value
+    """xT of one action, oriented for its team; ``None`` where xT doesn't rate it.
+
+    Equals ``xt.rate(model, play_left_to_right(frame, home_team_id))`` for the action, without
+    building a DataFrame (a scalar lookup is ~100x faster per action).
+    """
+    if action.type_id not in _MOVES or action.result_id != _SUCCESS:
+        return None
+    x0, y0, x1, y1 = action.start_x, action.start_y, action.end_x, action.end_y
+    if any(math.isnan(c) for c in (x0, y0, x1, y1)):  # missing (NaN, as in to_frame)
+        return None
+    if action.team_id != home_team_id:  # play_left_to_right
+        x0, x1 = config.field_length - x0, config.field_length - x1
+        y0, y1 = config.field_width - y0, config.field_width - y1
+    return float(model.grid[_cell(model, x1, y1)] - model.grid[_cell(model, x0, y0)])
+
+
+def _cell(model: xt.XTModel, x: float, y: float) -> tuple[int, int]:
+    """``xt.cell`` for one location (same truncation and clipping)."""
+    col = min(max(int(x / config.field_length * model.l), 0), model.l - 1)
+    row = min(max(int(y / config.field_width * model.w), 0), model.w - 1)
+    return model.w - 1 - row, col
 
 
 # --- processing ------------------------------------------------------------------------------

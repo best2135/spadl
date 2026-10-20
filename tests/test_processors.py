@@ -66,8 +66,8 @@ def test_xt_totals_and_timeline() -> None:
 
 def test_apply_does_not_modify_input() -> None:
     state = processors.initial_state("g", META)
-    processors.apply(state, action("shot"), 1, None, META)
-    assert state["score"] == {"home": 0, "away": 0} and state["seq"] == 0
+    processors.apply(state, action("shot"), 1, 0.5, META)
+    assert state == processors.initial_state("g", META)
 
 
 def test_xt_value_orients_away_actions() -> None:
@@ -79,6 +79,29 @@ def test_xt_value_orients_away_actions() -> None:
     assert processors.xt_value(model, away, "home") == (15 - 9) - (15 - 1)
     assert processors.xt_value(model, action("shot"), "home") is None
     assert processors.xt_value(model, action("pass", start_x=math.nan), "home") is None
+
+
+def test_xt_value_equals_batch_rate() -> None:
+    """The scalar lookup equals xt.rate on play_left_to_right frames, edges included."""
+    rng = np.random.default_rng(0)
+    model = xt.load()
+    coordinates = [0.0, 1e-9, 6.5625, 52.5, 104.999, 105.0, 105.5, -0.5, 34.0, 68.0, math.nan]
+    actions = [
+        action(
+            str(rng.choice(["pass", "cross", "dribble", "take_on", "shot"])),
+            str(rng.choice(["success", "fail"], p=[0.8, 0.2])),
+            team=str(rng.choice(["home", "away"])),
+            start_x=float(rng.choice([*coordinates, *rng.uniform(0, 105, 5)])),
+            start_y=float(rng.choice([*coordinates, *rng.uniform(0, 68, 5)])),
+            end_x=float(rng.choice([*coordinates, *rng.uniform(0, 105, 5)])),
+            end_y=float(rng.choice([*coordinates, *rng.uniform(0, 68, 5)])),
+        )
+        for _ in range(2000)
+    ]
+    batch = xt.rate(model, spadl.play_left_to_right(spadl.to_frame(actions), "home"))
+    live = [processors.xt_value(model, a, "home") for a in actions]
+    assert [None if math.isnan(v) else float(v) for v in batch] == live  # exact
+    assert sum(v is not None for v in live) > 500
 
 
 @pytest.mark.parametrize(("seq", "applies"), [(3, False), (4, False), (5, True)])
