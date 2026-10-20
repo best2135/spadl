@@ -1,6 +1,6 @@
 # 001: SPADL definitions and kloppy → SPADL converter
 
-- **Status:** approved (2026-10-20, with the recommended decisions)
+- **Status:** implemented (approved 2026-10-20 with the recommended decisions)
 - **Milestone:** v0.1 · **Requirements:** FR-1, FR-2, FR-3, NFR-1, NFR-6, NFR-10, NFR-11
 - **Research:** `docs/research/002-kloppy-spadl.md` (and 001 for SPADL background)
 - **Replaces:** the Go draft of this spec (ADR 0005; in git history and branch `feat/001-spadl-statsbomb`)
@@ -85,7 +85,7 @@ Code ported from socceraction (MIT) keeps an attribution header; `NOTICE` alread
 - [x] CLI: synthetic fixture → CSV and JSON parse back to the same DataFrame; missing `--lineups` → exit 2; unreadable file → exit 1 with a message on stderr.
 - [x] **Golden:** on the golden match set, `from_kloppy` equals the patched reference on the same kloppy version: same rows in the same order, ints and strings exact, floats ±1e-9 (`NaN` == `NaN`). Runs in CI for kloppy minimum and latest.
 - [x] Golden data downloaded at test time into a cache outside the repo (`$XDG_CACHE_HOME/spadlstream`); tests skip when offline. No provider data or real-match output committed (NFR-11).
-- [ ] `uv run ruff check`, `uv run ruff format --check`, `uv run mypy` (strict, `src/`), `uv run pytest` pass locally and in CI. *(Locally: yes, on 3.13 + kloppy 3.19.1 and 3.10 + kloppy 3.17.0. CI: not run yet, no GitHub remote.)*
+- [x] `uv run ruff check`, `uv run ruff format --check`, `uv run mypy` (strict, `src/`), `uv run pytest` pass locally and in CI. *(CI run 39453623223: all 5 jobs green, 129 tests incl. golden.)*
 
 ## Edge cases
 - Events without coordinates: start and end `None` → `NaN`, kept like the reference.
