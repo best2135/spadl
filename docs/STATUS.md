@@ -3,7 +3,7 @@
 _Update at the end of every session._
 
 ## Current milestone
-**v0.1: kloppy → SPADL converter** (`docs/DESIGN.md` §3)
+**v0.1** code complete (release pending). **v0.2: NATS, replay, streaming converter** in research/spec (`docs/DESIGN.md` §3)
 
 ## Done
 - 2026-10-20: Planned the project; bootstrapped docs (README, CONTRIBUTING, CLAUDE.md, DESIGN, API, ADRs, LICENSE, NOTICE).
@@ -16,11 +16,13 @@ _Update at the end of every session._
 - 2026-10-20: PR 3: golden harness. `from_kloppy` equals the patched socceraction reference on 5 matches (incl. extra time, penalties, high fidelity) on kloppy 3.17.0 and 3.19.1: ints exact, floats ±1e-9. No out-of-pitch coordinates.
 - 2026-10-20: PR 4: `spadlstream convert` (CSV/JSON, stdout or `--out`, exit codes 0/1/2) and `--version`; end-to-end test on match 7584. **v0.1 code complete**; 129 tests.
 - 2026-10-20: Pushed `main` to `origin`; first CI run green (5 jobs: lint + Python 3.10/3.13 × kloppy 3.17.0/3.19.1, 129 tests incl. golden). Spec 001 implemented.
+- 2026-10-20: Research 003 (streaming + NATS, verified on nats-server 2.15.1 / nats-py 2.16.0): kloppy order == batch order on all golden matches; batch links a period's last clearance to the next period (3869685); JetStream dedup window defaults to 120 s. Spec 002 drafted.
 - Maintainer authorised the agent (2026-10-20) to merge its own PRs and push `main` (private repo); no tags or releases.
 
 ## Next
 1. v0.1 release: PyPI publishing workflow (chore), README/STATUS, tag `v0.1.0` (maintainer).
-2. v0.2: research + spec for NATS ingest, replay and the streaming converter.
+2. **Maintainer:** review research 003 and approve spec 002 (streaming converter), incl. its 2 decisions.
+3. Then: build spec 002; draft spec 003 (NATS stream config, replay, ingest resume, `consume`).
 
 ## Blockers
 - None. `origin` = `https://github.com/best2135/spadl.git` (added 2026-10-20, still empty). Optional: rename the repo to `spadlstream`.
