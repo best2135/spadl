@@ -2,7 +2,7 @@
 
 **Real-time football analytics in Python.** spadlstream turns match-event data from providers like StatsBomb into [SPADL](https://github.com/ML-KULeuven/socceraction) actions, streams them through NATS JetStream, and computes live analytics such as expected threat (xT), for a dashboard or a notebook.
 
-> **Status: early development. Nothing is installable yet.** v0.1 (the converter) is being specified. See the [roadmap](docs/DESIGN.md#3-roadmap) and [current status](docs/STATUS.md).
+> **Status: early development.** The v0.1 converter and CLI work from a source checkout; not on PyPI yet. See the [roadmap](docs/DESIGN.md#3-roadmap) and [current status](docs/STATUS.md).
 
 ## Why
 - **SPADL is the common language of football action-value models** (VAEP, xT), but its reference library, [socceraction](https://github.com/ML-KULeuven/socceraction), is no longer maintained. Its [kloppy](https://github.com/PySport/kloppy) converter crashes on kloppy ≥ 3.17 and mirrors second-half coordinates on every version ([research 002](docs/research/002-kloppy-spadl.md)).
@@ -22,8 +22,8 @@ spadlstream fills both gaps: a maintained kloppy → SPADL converter, and a stre
 | Python client: live or stored matches straight into pandas | v0.5 |
 | Opta and Wyscout via kloppy; Parquet archive | v0.6 |
 
-## Planned usage
-Not available yet; this is the v0.1 interface from [spec 001](docs/specs/001-spadl-kloppy.md).
+## Usage
+Not on PyPI yet. From a checkout: `uv sync`, then prefix commands with `uv run`. Interface: [spec 001](docs/specs/001-spadl-kloppy.md).
 
 ```python
 from kloppy import statsbomb
@@ -35,7 +35,8 @@ actions = spadl.add_names(actions)  # + type_name, result_name, bodypart_name
 ```
 
 ```console
-$ spadlstream convert --provider statsbomb --events 7584.json --lineups 7584_lineups.json > 7584.csv
+$ spadlstream convert --provider statsbomb --events 7584.json --lineups 7584_lineups.json \
+      --game-id 7584 > 7584.csv          # or --format json, --out FILE
 ```
 
 ## Architecture

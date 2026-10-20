@@ -24,6 +24,9 @@ dependencies = [
     "pandas>=2.0",
 ]
 
+[project.scripts]
+spadlstream = "spadlstream.cli:main"
+
 [project.urls]
 Repository = "https://github.com/best2135/spadl"
 

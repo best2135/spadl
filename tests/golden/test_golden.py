@@ -18,7 +18,7 @@ import pandas as pd
 import pytest
 from kloppy import statsbomb
 
-from spadlstream import spadl
+from spadlstream import cli, spadl
 
 pytestmark = pytest.mark.golden
 
@@ -109,5 +109,28 @@ def test_matches_reference(match_id: int) -> None:
         np.testing.assert_allclose(
             actual[column], expected[column], rtol=0, atol=1e-9, equal_nan=True, err_msg=column
         )
+    for column in ID_COLUMNS:
+        assert _ids(actual[column]) == _ids(expected[column]), column
+
+
+def test_cli_end_to_end(tmp_path: Path) -> None:
+    """``spadlstream convert`` on a real match writes the same actions as ``from_kloppy``."""
+    match_id = 7584
+    events, lineups = _download("events", match_id), _download("lineups", match_id)
+    out = tmp_path / "actions.csv"
+    argv = ["convert", "--provider", "statsbomb", "--events", str(events), "--lineups",
+            str(lineups), "--game-id", str(match_id), "--out", str(out)]  # fmt: skip
+    assert cli.main(argv) == 0
+
+    with events.open("rb") as event_data, lineups.open("rb") as lineup_data:
+        dataset = statsbomb.load(event_data=event_data, lineup_data=lineup_data)
+    expected = spadl.from_kloppy(dataset, game_id=match_id)
+    actual = pd.read_csv(out, dtype=dict.fromkeys(ID_COLUMNS, object))
+    assert list(actual.columns) == list(expected.columns)
+    for column in INT_COLUMNS:
+        np.testing.assert_array_equal(actual[column], expected[column], err_msg=column)
+    for column in FLOAT_COLUMNS:
+        np.testing.assert_allclose(actual[column], expected[column], rtol=0, atol=1e-9,
+                                   equal_nan=True, err_msg=column)  # fmt: skip
     for column in ID_COLUMNS:
         assert _ids(actual[column]) == _ids(expected[column]), column

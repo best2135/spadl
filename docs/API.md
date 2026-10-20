@@ -22,7 +22,7 @@ spadlstream replay  --provider statsbomb --events FILE [--speed 1|10|max]  # v0.
 spadlstream consume --match ID [--from-start]                       # v0.2
 spadlstream --version
 ```
-Exit codes: 0 ok, 1 runtime error, 2 usage error. Logs to stderr, data to stdout unless `--out`.
+Exit codes: 0 ok, 1 runtime error, 2 usage error. Logs to stderr, data to stdout unless `--out`. `--game-id` becomes an integer when it is all digits. JSON is an array of records with `null` for missing values.
 
 ## 3. Event stream: NATS (v0.2)
 | Subject | Payload |

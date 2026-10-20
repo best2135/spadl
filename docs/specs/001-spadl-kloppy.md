@@ -82,10 +82,10 @@ Code ported from socceraction (MIT) keeps an attribution header; `NOTICE` alread
 - [x] Stable sort by (game, period, time); `non_action` dropped; clearance end = next action's start; `action_id` = 0..n-1 after dribble insertion: synthetic tests per rule.
 - [x] Output columns, order and dtypes as in Interface.
 - [x] Non-`EventDataset` input → `TypeError`; non-StatsBomb provider → `UserWarning`.
-- [ ] CLI: synthetic fixture → CSV and JSON parse back to the same DataFrame; missing `--lineups` → exit 2; unreadable file → exit 1 with a message on stderr.
+- [x] CLI: synthetic fixture → CSV and JSON parse back to the same DataFrame; missing `--lineups` → exit 2; unreadable file → exit 1 with a message on stderr.
 - [x] **Golden:** on the golden match set, `from_kloppy` equals the patched reference on the same kloppy version: same rows in the same order, ints and strings exact, floats ±1e-9 (`NaN` == `NaN`). Runs in CI for kloppy minimum and latest.
 - [x] Golden data downloaded at test time into a cache outside the repo (`$XDG_CACHE_HOME/spadlstream`); tests skip when offline. No provider data or real-match output committed (NFR-11).
-- [ ] `uv run ruff check`, `uv run ruff format --check`, `uv run mypy` (strict, `src/`), `uv run pytest` pass locally and in CI.
+- [ ] `uv run ruff check`, `uv run ruff format --check`, `uv run mypy` (strict, `src/`), `uv run pytest` pass locally and in CI. *(Locally: yes, on 3.13 + kloppy 3.19.1 and 3.10 + kloppy 3.17.0. CI: not run yet, no GitHub remote.)*
 
 ## Edge cases
 - Events without coordinates: start and end `None` → `NaN`, kept like the reference.
@@ -129,3 +129,4 @@ All 5 match the reference on kloppy 3.17.0 and 3.19.1. No coordinate falls outsi
 - 2026-10-20: approved. PR 1 (scaffolding, CI, `config.py`) done; mypy runs per Python version because pandas-stubs ≥ 3 needs ≥ 3.11 typing.
 - 2026-10-20: PR 2 (`from_kloppy`, `base.py`, `add_names`) done; ID columns pinned to `object` dtype for pandas 3.
 - 2026-10-20: PR 3 (golden harness) done; golden match set chosen; the reference runs as a PEP 723 script instead of a `golden` dependency group. Callers should pass open files to kloppy (paths leak `ResourceWarning`s).
+- 2026-10-20: PR 4 (CLI) done: `--game-id` digits → int; JSON via stdlib `json` (exact floats); closed stdout pipe exits 1 quietly.

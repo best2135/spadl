@@ -14,10 +14,13 @@ _Update at the end of every session._
 - 2026-10-20: Research 002 reviewed and spec 001 approved (recommended decisions). PR 1 on `feat/001-spadl-kloppy`: `pyproject.toml` (uv, hatchling), SPADL constants, tests, CI (Python 3.10/3.13 × kloppy 3.17.0/latest). Verified locally on 3.13 + kloppy 3.19.1 and 3.10 + kloppy 3.17.0; CI hasn't run (no remote yet).
 - 2026-10-20: PR 2: `spadl.from_kloppy` and `add_names` (port of socceraction's kloppy converter + the two fixes), 99 new tests on synthetic kloppy events. Found and fixed: pandas 3's `str` dtype breaks socceraction's dribble step (ID columns kept as `object`). Passes on 3.13 + kloppy 3.19.1 and 3.10 + kloppy 3.17.0, warnings as errors.
 - 2026-10-20: PR 3: golden harness. `from_kloppy` equals the patched socceraction reference on 5 matches (incl. extra time, penalties, high fidelity) on kloppy 3.17.0 and 3.19.1: ints exact, floats ±1e-9. No out-of-pitch coordinates.
+- 2026-10-20: PR 4: `spadlstream convert` (CSV/JSON, stdout or `--out`, exit codes 0/1/2) and `--version`; end-to-end test on match 7584. **v0.1 code complete**; 129 tests.
 - Maintainer authorised the agent to merge its own PRs locally (2026-10-20); never pushes or tags.
 
 ## Next
-1. Spec 001 PR 4: CLI (`spadlstream convert`).
+1. **Maintainer:** add the GitHub remote (see Blockers) so CI runs for the first time; then the last spec 001 criterion can be ticked.
+2. v0.1 release: PyPI publishing workflow (chore), README/STATUS, tag `v0.1.0` (maintainer).
+3. v0.2: research + spec for NATS ingest, replay and the streaming converter.
 
 ## Blockers
 - Rename GitHub repo `best2135/spadl` → `spadlstream` and add it as `origin`.
