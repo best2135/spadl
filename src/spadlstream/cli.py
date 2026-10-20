@@ -30,6 +30,8 @@ def main(argv: list[str] | None = None) -> int:
     logging.getLogger("spadlstream").setLevel(logging.INFO)
     if args.command == "convert":
         return _convert(args)
+    if args.command == "train-xt":
+        return _train_xt(args, argv)
     try:
         return asyncio.run(_replay(args) if args.command == "replay" else _consume(args))
     except KeyboardInterrupt:
@@ -71,6 +73,27 @@ def _parser() -> argparse.ArgumentParser:
     consume.add_argument("--match", required=True, type=_subject_token, help="match ID on NATS")
     consume.add_argument("--from-start", action="store_true", help="include earlier actions")
     consume.add_argument("--nats", default=nats_url, help=f"server URL (default: {nats_url})")
+
+    train = commands.add_parser("train-xt", help="train and gate an xT model on StatsBomb data")
+    train.add_argument(
+        "--train",
+        action="append",
+        required=True,
+        type=_competition,
+        metavar="COMP/SEASON",
+        help="training competition (repeatable), e.g. 43/3",
+    )
+    train.add_argument("--heldout", required=True, type=_competition, metavar="COMP/SEASON")
+    train.add_argument("--out", type=Path, default=Path("."), help="output directory")
+    train.add_argument("--current", type=Path, help="current model file to compare against")
+    train.add_argument("--min-skill", type=float, default=0.0)
+    train.add_argument("--margin", type=float, default=0.005)
+    train.add_argument(
+        "--refit-with-heldout",
+        action="store_true",
+        help="after passing the gate, refit on training + held-out data",
+    )
+    train.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 1))
     return parser
 
 
@@ -157,6 +180,44 @@ async def _connect(url: str) -> stream.Client:
         return await stream.connect(url)
     except (asyncio.TimeoutError, TimeoutError, OSError) as e:  # distinct types before 3.11
         raise RuntimeError(f"cannot reach NATS at {url}") from e
+
+
+def _train_xt(args: argparse.Namespace, argv: list[str] | None) -> int:
+    from .models import training, xt  # numpy-heavy; only needed here
+
+    try:
+        current = xt.load(args.current) if args.current else None
+        result = training.train(
+            args.train,
+            args.heldout,
+            current=current,
+            min_skill=args.min_skill,
+            margin=args.margin,
+            refit_with_heldout=args.refit_with_heldout,
+            jobs=args.jobs,
+        )
+    except Exception as e:  # CLI boundary
+        logger.debug("train-xt failed", exc_info=True)
+        print(f"spadlstream: error: {e}", file=sys.stderr)
+        return 1
+    if not result.passed:
+        print(f"spadlstream: gate failed: {result.reason}; nothing written", file=sys.stderr)
+        return 3
+    args.out.mkdir(parents=True, exist_ok=True)
+    command = "spadlstream " + " ".join(sys.argv[1:] if argv is None else argv)
+    xt.save(result.model, args.out / "xt_grid.json", spadlstream=__version__)
+    (args.out / "xt_model_card.md").write_text(
+        training.model_card(result.model, command), encoding="utf-8"
+    )
+    logger.info("gate passed (%s); wrote %s", result.reason, args.out / "xt_grid.json")
+    return 0
+
+
+def _competition(value: str) -> str:
+    parts = value.split("/")
+    if len(parts) != 2 or not all(p.isdigit() for p in parts):
+        raise argparse.ArgumentTypeError(f"expected COMPETITION_ID/SEASON_ID, got {value!r}")
+    return value
 
 
 def _subject_token(value: str) -> str:

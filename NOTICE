@@ -22,3 +22,12 @@ The SPADL definitions and the StatsBomb conversion logic are ported from
 socceraction (https://github.com/ML-KULeuven/socceraction),
 Copyright (c) 2019 KU Leuven Machine Learning Research Group,
 licensed under the MIT License.
+
+Shipped model
+-------------
+src/spadlstream/models/data/xt_grid.json is an expected threat (xT) value
+surface computed from StatsBomb open data (FIFA World Cup 2018 and 2022,
+La Liga 2015/16). Data provided by StatsBomb. It is a statistic derived from
+that data and subject to the StatsBomb Public Data User Agreement:
+non-commercial use; credit StatsBomb in published analysis. See
+src/spadlstream/models/data/xt_model_card.md.

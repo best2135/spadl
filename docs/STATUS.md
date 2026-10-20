@@ -21,11 +21,12 @@ _Update at the end of every session._
 - 2026-10-20: Spec 003 approved and implemented: `compose.yaml` (NATS 2.15.1), `spadlstream.stream` (ACTIONS stream, encode/decode, replay with resume, consume), `spadlstream replay` / `consume`. Integration tests on a real server (CI starts one): full replay decodes to exactly `from_kloppy`; crash + resume gives no duplicates. 193 tests. **v0.2 code complete.**
 - 2026-10-20: Research 004 (xT, match state): socceraction's xT reproduced to 1.4e-17 with a vectorised solve (0.7 ms vs 0.5 s); out-of-sample Brier skill ≈ +3 % between World Cups, grids correlate 0.98; SPADL score == official score on 128/128 matches; interpolated xT broken on SciPy ≥ 1.14; messages lack the home team.
 - 2026-10-20: Maintainer decided to ship a trained xT grid (with StatsBomb attribution; agreement not verified). Spec 004 drafted.
+- 2026-10-20: Spec 004 approved and implemented: `spadlstream.models.xt` (port of socceraction's xT, equal within 1e-12 on the golden matches), `spadl.play_left_to_right`, `spadlstream train-xt` with evaluation gate and model card. Shipped grid: gate skill +3.6 % on held-out WC 2022, refit on 508 matches (WC 2018/2022, La Liga 2015/16), reproducible from its card. 223 tests.
 - Maintainer authorised the agent (2026-10-20) to merge its own PRs and push `main` (private repo); no tags or releases.
 
 ## Next
 1. v0.1 release: PyPI publishing workflow (chore), README/STATUS, tag `v0.1.0` (maintainer).
-2. **Maintainer:** approve spec 004 (`docs/specs/004-xt-model.md`: xT port, `train-xt`, shipped grid), decisions 2–4. Then spec 005 (processors).
+2. Spec 005 (processors): match metadata on the stream, xT and match-state processors (`INSIGHTS`, `MATCH_STATE`); maintainer approves.
 
 ## Blockers
 - None. `origin` = `https://github.com/best2135/spadl.git` (added 2026-10-20, still empty). Optional: rename the repo to `spadlstream`.

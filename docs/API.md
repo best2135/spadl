@@ -48,5 +48,19 @@ for msg in c.live(game_id=7584):
     ...
 ```
 
-## 6. Model files (v0.3, sketch)
-`xt_grid.json`: `{"version", "l", "w", "grid", "trained_on"}` plus a Markdown model card.
+## 6. Model files (v0.3, spec 004)
+`xt_grid.json`: `{"version": "xt-1", "l", "w", "grid", "trained_on", "metrics", "spadlstream"}` plus `xt_model_card.md`. `grid` is `w` rows of `l` values, row 0 at the top (high y), for actions attacking left to right. spadlstream ships one (`spadlstream/models/data/`, StatsBomb attribution in `NOTICE`).
+
+```python
+from spadlstream import spadl
+from spadlstream.models import xt
+
+model = xt.load()  # shipped grid (or xt.load(path))
+ltr = spadl.play_left_to_right(actions, home_team_id="782")
+values = xt.rate(model, ltr)  # NaN except successful pass/cross/dribble
+```
+```
+spadlstream train-xt --train COMP/SEASON [--train ...] --heldout COMP/SEASON [--out DIR]
+                     [--current FILE] [--min-skill 0.0] [--margin 0.005] [--refit-with-heldout] [--jobs N]
+```
+Exit 3 when the gate rejects the model (nothing written).

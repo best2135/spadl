@@ -12,7 +12,7 @@ from .config import (
 )
 from .kloppy import from_kloppy
 from .streaming import StreamedAction, StreamingConverter, stream_dataset, to_frame
-from .utils import add_names
+from .utils import add_names, play_left_to_right
 
 __all__ = [
     "StreamedAction",
@@ -25,6 +25,7 @@ __all__ = [
     "field_length",
     "field_width",
     "from_kloppy",
+    "play_left_to_right",
     "results",
     "results_df",
     "stream_dataset",

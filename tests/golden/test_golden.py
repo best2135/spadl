@@ -53,36 +53,32 @@ def _download(kind: str, match_id: int) -> Path:
     return path
 
 
-def _reference(match_id: int, events: Path, lineups: Path) -> pd.DataFrame:
+def _run_reference(script: Path, args: list[str], *extra_with: str) -> None:
+    """Run a socceraction reference script in an isolated uv environment."""
     uv = shutil.which("uv")
     if uv is None:
         pytest.skip("uv is needed to run the socceraction reference")
+    # The reference needs Python < 3.13 (socceraction 1.5.3); ignore this run's interpreter.
+    skip = ("VIRTUAL_ENV", "UV_PROJECT_ENVIRONMENT", "UV_PYTHON")
+    env = {k: v for k, v in os.environ.items() if k not in skip}
+    with_args = [arg for pkg in extra_with for arg in ("--with", pkg)]
+    subprocess.run(
+        [uv, "run", "--quiet", "--no-project", "--python", "3.12", *with_args, str(script), *args],
+        check=True,
+        env=env,
+    )
+
+
+def _reference(match_id: int, events: Path, lineups: Path) -> pd.DataFrame:
     script_hash = hashlib.sha256(REFERENCE.read_bytes()).hexdigest()[:12]
     out = CACHE / "golden" / f"{match_id}-kloppy{kloppy.__version__}-{script_hash}.csv"
     if not out.exists():
         out.parent.mkdir(parents=True, exist_ok=True)
-        # The reference needs Python < 3.13 (socceraction 1.5.3); ignore this run's interpreter.
-        skip = ("VIRTUAL_ENV", "UV_PROJECT_ENVIRONMENT", "UV_PYTHON")
-        env = {k: v for k, v in os.environ.items() if k not in skip}
         tmp = out.with_suffix(".part")
-        subprocess.run(
-            [
-                uv,
-                "run",
-                "--quiet",
-                "--no-project",
-                "--python",
-                "3.12",
-                "--with",
-                f"kloppy=={kloppy.__version__}",
-                str(REFERENCE),
-                str(events),
-                str(lineups),
-                str(match_id),
-                str(tmp),
-            ],
-            check=True,
-            env=env,
+        _run_reference(
+            REFERENCE,
+            [str(events), str(lineups), str(match_id), str(tmp)],
+            f"kloppy=={kloppy.__version__}",
         )
         tmp.replace(out)
     return pd.read_csv(out, dtype=dict.fromkeys(ID_COLUMNS, object))

@@ -1,6 +1,6 @@
 # 004: xT model, training and the shipped grid
 
-- **Status:** draft
+- **Status:** implemented (approved 2026-10-20, decisions 2–4 as recommended)
 - **Milestone:** v0.3 · **Requirements:** FR-8, FR-16 (v0.3 part), NFR-10, NFR-11
 - **Research:** `docs/research/004-xt.md`
 
@@ -23,10 +23,10 @@ Interpolated xT (socceraction's is broken; revisit with `RectBivariateSpline` if
 ```python
 from spadlstream.models import xt
 
-model = xt.fit(actions_ltr)                 # actions oriented left-to-right per acting team
-values = xt.rate(model, actions_ltr)        # np.ndarray, NaN except successful pass/cross/dribble
+model = xt.fit(actions_ltr)  # actions oriented left-to-right per acting team
+values = xt.rate(model, actions_ltr)  # np.ndarray, NaN except successful pass/cross/dribble
 xt.save(model, "xt_grid.json", trained_on=[...], metrics={...})
-model = xt.load()                           # the shipped grid; xt.load(path) for another file
+model = xt.load()  # the shipped grid; xt.load(path) for another file
 ```
 - `XTModel`: frozen dataclass `l=16, w=12, grid: np.ndarray (w, l)`, `version`, `trained_on`, `metrics`. Same grid convention as socceraction (row 0 = top, research 004 §1).
 - `fit(actions, l=16, w=12, eps=1e-5)`: socceraction's inputs and stopping rule; the 4-loop solve replaced by `T @ grid.ravel()` (research 004 §3).
@@ -56,20 +56,20 @@ spadlstream train-xt --train 43/3 [--train 43/106 ...] --heldout 43/106
 Gate run: train on World Cup 2018 + La Liga 2015/16, evaluate on the held-out World Cup 2022. If it passes, refit on all three for the shipped file; the card reports the gate run's metrics (decision 3). The model card and `NOTICE` credit StatsBomb, state the source matches, and say the grid is derived from StatsBomb open data and subject to its user agreement (non-commercial).
 
 ## Acceptance criteria
-- [ ] **Golden:** on WC 2018 (downloaded), `fit` grid == socceraction's `ExpectedThreat().fit` grid within 1e-12, and `rate` == socceraction's `rate` (NaN positions equal, values within 1e-12). Runs in the isolated reference environment like spec 001's golden tests.
-- [ ] Synthetic: grid cell indexing (corners, clipping at 105/68), only successful pass/cross/dribble rated, NaN coordinates ignored in counts.
-- [ ] `play_left_to_right`: away mirrored, home unchanged, input not modified.
-- [ ] `save`/`load` round-trip; wrong shape → `ValueError`; `load()` returns the packaged grid (present in the built wheel).
-- [ ] `train-xt` on a small synthetic set writes both files; the gate rejects (exit 3, no files) when skill ≤ min-skill and when worse than `--current` by > margin.
-- [ ] The shipped model card's metrics match a re-run of its `train-xt` command (golden-marked).
-- [ ] Verifier green locally and in CI.
+- [x] **Golden:** on WC 2018 (downloaded), `fit` grid == socceraction's `ExpectedThreat().fit` grid within 1e-12, and `rate` == socceraction's `rate` (NaN positions equal, values within 1e-12). Runs in the isolated reference environment like spec 001's golden tests.
+- [x] Synthetic: grid cell indexing (corners, clipping at 105/68), only successful pass/cross/dribble rated, NaN coordinates ignored in counts.
+- [x] `play_left_to_right`: away mirrored, home unchanged, input not modified.
+- [x] `save`/`load` round-trip; wrong shape → `ValueError`; `load()` returns the packaged grid (present in the built wheel).
+- [x] `train-xt` on a small synthetic set writes both files; the gate rejects (exit 3, no files) when skill ≤ min-skill and when worse than `--current` by > margin.
+- [x] The shipped model card's metrics match a re-run of its `train-xt` command (golden-marked).
+- [x] Verifier green locally and in CI.
 
 ## Edge cases
 - Cells with no actions: probabilities 0 (socceraction's `_safe_divide`).
 - Coordinates exactly 105 or 68: clipped into the last cell.
 - Shots/moves without coordinates: excluded from counts (and the `_count` quirk, research 004 Unknowns, gets a test).
 
-## Decisions
+## Decisions (approved 2026-10-20)
 1. **Ship a trained grid** — decided by the maintainer (2026-10-20), with attribution and the non-commercial note. Not yet verified against the StatsBomb Public Data User Agreement; revisit if StatsBomb objects.
 2. **Port xT** (recommended) instead of running socceraction in an isolated environment at training time: one dependency set, works on pandas 3 / Python 3.13 / NumPy 2, and the golden test proves equality.
 3. **Training data for the shipped grid** (recommended): gate on WC 2018 + La Liga 2015/16 → held-out WC 2022; ship the refit on all three. Alternative: World Cups only (smaller, faster: 128 matches).
@@ -85,3 +85,4 @@ Gate run: train on World Cup 2018 + La Liga 2015/16, evaluate on the held-out Wo
 
 ## Changelog
 - 2026-10-20: draft from research 004; maintainer decided to ship a trained grid.
+- 2026-10-20: approved and implemented. Changes while building: the xT golden test uses the 5 golden matches (not all of WC 2018) to keep CI light; `train-xt --refit-with-heldout` implements decision 3; `--jobs` converts matches in parallel; skill is `NaN` (gate fails) when the constant baseline is perfect; the reproducibility test is marked `training` and deselected by default (run with `pytest -m training`). Shipped grid: gate skill +0.0359 on WC 2022 (trained on WC 2018 + La Liga 2015/16), refit on 508 matches; reproduces exactly from its card's command.

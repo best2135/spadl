@@ -39,6 +39,13 @@ $ spadlstream convert --provider statsbomb --events 7584.json --lineups 7584_lin
       --game-id 7584 > 7584.csv          # or --format json, --out FILE
 ```
 
+Value actions with expected threat (v0.3; grid trained on StatsBomb open data and shipped with the package):
+```python
+from spadlstream.models import xt
+
+values = xt.rate(xt.load(), spadl.play_left_to_right(actions, home_team_id="782"))
+```
+
 Stream a match through NATS (v0.2):
 ```console
 $ docker compose up -d                               # NATS with JetStream on localhost:4222
