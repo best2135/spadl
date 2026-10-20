@@ -2,51 +2,25 @@
 
 All public interfaces. Only v0.1 is fully specified; later sections are sketches finalized in their milestone's spec. Everything is versioned (NFR-12).
 
-## 1. Go library (v0.1)
-Module `github.com/best2135/spadlstream`.
+## 1. Python library (v0.1, spec 001)
+```python
+from kloppy import statsbomb
+from spadlstream import spadl
 
-```go
-package spadl
-
-const PitchLength, PitchWidth = 105.0, 68.0
-
-type ActionType uint8 // ID = index in socceraction config.actiontypes
-type Result uint8     // ID = index in config.results
-type Bodypart uint8   // ID = index in config.bodyparts
-func (t ActionType) String() string
-func ParseActionType(s string) (ActionType, error) // same for Result, Bodypart
-
-type Action struct {
-    GameID          int64
-    OriginalEventID string // "" for synthetic actions
-    ActionID        int    // position within the match
-    PeriodID        int
-    TimeSeconds     float64
-    TeamID, PlayerID int64
-    StartX, StartY, EndX, EndY float64
-    Type     ActionType
-    Result   Result
-    Bodypart Bodypart
-}
-
-func WriteCSV(w io.Writer, actions []Action) error  // socceraction column order
-func WriteJSON(w io.Writer, actions []Action) error
-
-package statsbomb
-
-func ReadEvents(r io.Reader, gameID int64) ([]Event, error)
-func Convert(events []Event, homeTeamID int64, opts Options) ([]spadl.Action, error)
-type Options struct{ XYFidelity, ShotFidelity int } // 0 = infer
+dataset = statsbomb.load(event_data="events/7584.json", lineup_data="lineups/7584.json")
+actions = spadl.from_kloppy(dataset, game_id=7584)   # pandas DataFrame
 ```
+- Columns and type/result/bodypart IDs identical to socceraction's SPADL (`game_id, original_event_id, action_id, period_id, time_seconds, team_id, player_id, start_x, start_y, end_x, end_y, type_id, result_id, bodypart_id`), so existing VAEP/xT code works unchanged. Team, player and event IDs keep kloppy's types (strings for StatsBomb); dtypes in spec 001.
+- `spadl.actiontypes`, `spadl.results`, `spadl.bodyparts`: name lists in ID order; `spadl.add_names(actions)` adds `*_name` columns.
 
 ## 2. CLI
 ```
-spadlstream convert statsbomb --events FILE --home-team ID [--game-id ID]
-                              [--format csv|json] [--out FILE]   # v0.1
-spadlstream serve   [--config FILE] [--listen 127.0.0.1:8080]   # v0.2
-spadlstream replay  --events FILE --home-team ID [--speed 1|10|max]  # v0.2
-spadlstream consume --match ID [--from-start]                    # v0.2
-spadlstream version
+spadlstream convert --provider statsbomb --events FILE --lineups FILE
+                    [--game-id ID] [--format csv|json] [--out FILE]  # v0.1
+spadlstream serve   [--config FILE] [--nats nats://localhost:4222]  # v0.2
+spadlstream replay  --provider statsbomb --events FILE [--speed 1|10|max]  # v0.2
+spadlstream consume --match ID [--from-start]                       # v0.2
+spadlstream --version
 ```
 Exit codes: 0 ok, 1 runtime error, 2 usage error. Logs to stderr, data to stdout unless `--out`.
 
@@ -64,7 +38,7 @@ Headers: `Nats-Msg-Id: <provider>:<event_id>:<revision>`, `Spadl-Schema: v1`. `a
 ## 4. HTTP / WebSocket (v0.4, sketch)
 `GET /v1/matches`, `GET /v1/matches/{id}/state`, `GET /v1/matches/{id}/actions`, `WS /v1/live/{id}`, `/healthz`, `/metrics`. Errors: `{"error": {"code", "message"}}`. Optional `Authorization: Bearer <key>`.
 
-## 5. Python client (v0.5, sketch)
+## 5. Live client (v0.5, sketch)
 ```python
 c = spadlstream.Client("nats://localhost:4222")
 df = c.actions(game_id=7584)          # DataFrame, socceraction columns

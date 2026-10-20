@@ -1,6 +1,6 @@
 # 0001: Go for the live pipeline, Python for models and analysis
 
-- **Status:** accepted
+- **Status:** superseded by 0005
 - **Date:** 2026-10-20
 
 ## Context

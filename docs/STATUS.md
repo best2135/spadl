@@ -3,21 +3,23 @@
 _Update at the end of every session._
 
 ## Current milestone
-**v0.1: SPADL in Go** (`docs/DESIGN.md` §3)
+**v0.1: kloppy → SPADL converter** (`docs/DESIGN.md` §3)
 
 ## Done
-- 2026-10-20: Planned the project; bootstrapped docs (README, CONTRIBUTING, CLAUDE.md, DESIGN, API, ADRs 0001–0004, LICENSE, NOTICE).
-- 2026-10-20: Research 001 (`docs/research/001-spadl-statsbomb.md`); spec 001 drafted.
+- 2026-10-20: Planned the project; bootstrapped docs (README, CONTRIBUTING, CLAUDE.md, DESIGN, API, ADRs, LICENSE, NOTICE).
+- 2026-10-20: Research 001 on socceraction's direct StatsBomb converter. Found 3 likely upstream bugs, reported as socceraction#952 (fidelity) and #953 (`not_headed_shot`, asked as a question).
+- 2026-10-20: Research 002: socceraction's kloppy path breaks on kloppy ≥ 3.17 (fix: `CustomCoordinateSystem`) and mirrors second halves (wrong orientation, `HOME_AWAY` vs `STATIC_HOME_AWAY`). With both patches, kloppy 3.16 and 3.19 give identical output on match 7584.
+- 2026-10-20: Started a Go implementation (branch `feat/001-spadl-statsbomb`, not merged), then switched to **all Python with kloppy** (ADR 0005): socceraction is unmaintained, kloppy is maintained and already loads 14 providers. The Go branch is kept for reference only.
+- 2026-10-20: Spec 001 rewritten for Python + kloppy (draft): `from_kloppy`, CLI, golden harness vs the patched reference; minimum kloppy 3.17.
 
 ## Next
-1. **Maintainer:** review `DESIGN.md`, `API.md`, spec 001. Decide the quirk policy and the golden match set; approve spec 001.
-2. Fresh session → branch `feat/001-spadl-statsbomb` → Go module + Makefile + CI → tests from spec → code.
+1. **Maintainer:** review research 002 (`docs/research/002-kloppy-spadl.md`) and approve spec 001 (`docs/specs/001-spadl-kloppy.md`), incl. its 3 decisions.
+2. Branch `feat/001-spadl-kloppy` → `pyproject.toml` (uv), CI, tests from spec → code.
 
 ## Blockers
-- Rename GitHub repo `best2135/spadl` → `spadlstream`.
-- Install Go: `sudo dnf install golang` (`uv` and `gh` already installed).
+- Rename GitHub repo `best2135/spadl` → `spadlstream` and add it as `origin`.
 
 ## Open questions
-- Quirk policy for socceraction surprises A–C (research 001).
-- Which 4 additional StatsBomb matches form the golden set.
-- Whether to report surprises A–C upstream.
+- Golden match set (match 7584 + 4 more, incl. one high-fidelity and one with extra time).
+- Bug C (`not_headed_shot`) compatibility: decide after socceraction#953 gets an answer, or by v0.1 release.
+- Upstream PR for #952: fix + tests ready (patch in the session scratchpad, regenerable from the issue); open only if a maintainer responds.

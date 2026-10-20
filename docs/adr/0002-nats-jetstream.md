@@ -1,6 +1,6 @@
 # 0002: NATS JetStream as the event backbone, embedded
 
-- **Status:** accepted
+- **Status:** accepted; amended by 0005 (Python client, NATS server runs as a separate process instead of embedded)
 - **Date:** 2026-10-20
 
 ## Context
@@ -19,3 +19,9 @@ Use **NATS JetStream**, with the NATS server **embedded** in the `spadlstream` b
 - The pipeline depends on JetStream semantics (subjects, acks, redelivery).
 - Event access sits behind a Go interface so another backend (e.g. Kafka) could be added later.
 - `nats.go` has had JetStream API changes; code must target the current `jetstream` package API, verified against its docs.
+
+## Amendment (ADR 0005)
+The Go-specific points above no longer apply:
+- The NATS server runs as a **separate process/container** (`docker compose up`), not embedded in a binary.
+- The client is **`nats-py`**; code targets its current JetStream API, verified against its docs.
+- Event access sits behind a Python `Protocol`, so another backend (e.g. Kafka) can still be added later.

@@ -7,7 +7,7 @@
 The original plan included gRPC for producer/consumer access to a custom broker. With NATS JetStream as the backbone (ADR 0002), clients can publish and subscribe through NATS directly, and browsers need HTTP/WebSocket anyway.
 
 ## Decision
-No gRPC. Interfaces are the Go library, the CLI, NATS subjects (versioned JSON messages) and HTTP/WebSocket (`docs/API.md`).
+No gRPC. Interfaces are the Python library, the CLI, NATS subjects (versioned JSON messages) and HTTP/WebSocket (`docs/API.md`).
 
 ## Consequences
 - One fewer protocol, codegen toolchain and port to maintain.

@@ -1,17 +1,22 @@
 # Build output
-/bin/
+/build/
 /dist/
 
 # Downloaded provider data (never committed)
 /data/
 
-# Go
-*.test
-*.out
-coverage.*
+# Coverage
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
 
 # Python
 __pycache__/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
 *.pyc
 .venv/
 .ipynb_checkpoints/

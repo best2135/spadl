@@ -1,7 +1,8 @@
 # Research 001: SPADL definitions and the StatsBomb converter
 
 - **Date:** 2026-10-20
-- **Feeds spec:** `docs/specs/001-spadl-statsbomb-convert.md`
+- **Feeds spec:** spec 001 (Go draft, superseded; now `docs/specs/001-spadl-kloppy.md`)
+- **Note:** written under the Go plan (ADR 0001, superseded). Since ADR 0005 we load data with kloppy and don't read raw StatsBomb JSON ourselves; the findings about socceraction's SPADL definitions and rules still apply.
 - **Upstream checked:** `socceraction` 1.5.3, commit `93a1242d46c104889205753accaabadb00c45c6d` (2026-01-07), MIT license. StatsBomb open-data `LICENSE.pdf` (master).
 
 ## Questions

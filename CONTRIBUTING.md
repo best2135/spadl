@@ -22,7 +22,7 @@ Rules:
 1. **Each milestone is a releasable slice.**
 2. **Small batches:** one spec ≈ one PR ≈ one session; ~400 changed lines max.
 3. **Specs live in the repo and change with the code.** Changing direction: update the spec (or write a superseding ADR) first, then code.
-4. **The verifier decides "done":** `make lint test` + golden checks, never "looks right".
+4. **The verifier decides "done":** ruff + mypy + pytest + golden checks, never "looks right".
 5. **Protected tests:** acceptance tests from an approved spec change only with maintainer approval.
 6. **Stuck rule:** the same failure 3 times in a row → stop and escalate with the trace.
 7. **Skip research/spec for tiny tasks** (typos, config).
@@ -33,7 +33,7 @@ Rules:
 - Branches from `main`: `feat/NNN-name`, `fix/name`, `docs/…`, `chore/…`; short-lived.
 - [Conventional Commits](https://www.conventionalcommits.org/), e.g. `feat(statsbomb): convert interception passes`.
 - PRs link the issue/spec and say what changed, how it was tested, and what to look at.
-- Squash merge. Releases are `vX.Y.Z` tags on `main`, built by GoReleaser.
+- Squash merge. Releases are `vX.Y.Z` tags on `main`, published to PyPI by CI.
 - AI agents commit on branches but never push, merge or tag.
 
 ## Bugs
@@ -43,7 +43,7 @@ Rules:
 4. **Fix;** the test stays as a regression test.
 5. **Explain in the PR** what broke and why.
 
-Tools: Delve (`dlv test`), `go test -race`, goroutine dumps (`SIGQUIT` or `/debug/pprof/goroutine?debug=2`), `pprof`, structured logs, the `nats` CLI.
+Tools: `pytest --pdb`, `breakpoint()`, `py-spy dump` for hung processes, `py-spy`/`cProfile` for performance, structured logs, the `nats` CLI.
 
 ## Data
 Never commit provider data (StatsBomb, Opta, Wyscout) or full-match outputs derived from it. See `NOTICE`.
