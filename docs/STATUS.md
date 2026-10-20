@@ -18,12 +18,12 @@ _Update at the end of every session._
 - Maintainer authorised the agent to merge its own PRs locally (2026-10-20); never pushes or tags.
 
 ## Next
-1. **Maintainer:** add the GitHub remote (see Blockers) so CI runs for the first time; then the last spec 001 criterion can be ticked.
+1. **Maintainer:** push `main` to `origin` so CI runs for the first time; then the last spec 001 criterion can be ticked.
 2. v0.1 release: PyPI publishing workflow (chore), README/STATUS, tag `v0.1.0` (maintainer).
 3. v0.2: research + spec for NATS ingest, replay and the streaming converter.
 
 ## Blockers
-- Rename GitHub repo `best2135/spadl` → `spadlstream` and add it as `origin`.
+- None. `origin` = `https://github.com/best2135/spadl.git` (added 2026-10-20, still empty). Optional: rename the repo to `spadlstream`.
 
 ## Open questions
 - kloppy: `statsbomb.load` with file paths leaves streams unclosed (`ResourceWarning`). Worth an upstream issue (maintainer to file or approve).
