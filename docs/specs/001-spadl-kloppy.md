@@ -70,7 +70,7 @@ Code ported from socceraction (MIT) keeps an attribution header; `NOTICE` alread
 ### Dependencies
 - Runtime: `kloppy>=3.17` (first version with `CustomCoordinateSystem`; verified in the 3.16.0 / 3.17.0 tags), `pandas>=2.0`. Python ≥ 3.10.
 - Dev group: `ruff`, `mypy`, `pytest`, `pandas-stubs`.
-- `golden` group (separate, because socceraction 1.5.3 pins old versions; research 002): `socceraction==1.5.3`, `multimethod==1.12`, `pandas==2.2.3`.
+- Golden reference: `tools/golden/reference.py` declares its own dependencies inline (PEP 723: `socceraction==1.5.3`, `multimethod==1.12`, `pandas==2.2.3`; Python 3.12) and runs in an isolated `uv run` environment with our kloppy version, because socceraction 1.5.3 caps `pandas<3`, `numpy<2`, `lxml<5` and Python < 3.13.
 - CI matrix: Python 3.10 and 3.13; kloppy minimum (3.17.0) and latest.
 
 ## Acceptance criteria
@@ -83,8 +83,8 @@ Code ported from socceraction (MIT) keeps an attribution header; `NOTICE` alread
 - [x] Output columns, order and dtypes as in Interface.
 - [x] Non-`EventDataset` input → `TypeError`; non-StatsBomb provider → `UserWarning`.
 - [ ] CLI: synthetic fixture → CSV and JSON parse back to the same DataFrame; missing `--lineups` → exit 2; unreadable file → exit 1 with a message on stderr.
-- [ ] **Golden:** on the golden match set, `from_kloppy` equals the patched reference on the same kloppy version: same rows in the same order, ints and strings exact, floats ±1e-9 (`NaN` == `NaN`). Runs in CI for kloppy minimum and latest.
-- [ ] Golden data downloaded at test time into a cache outside the repo (`$XDG_CACHE_HOME/spadlstream`); tests skip when offline. No provider data or real-match output committed (NFR-11).
+- [x] **Golden:** on the golden match set, `from_kloppy` equals the patched reference on the same kloppy version: same rows in the same order, ints and strings exact, floats ±1e-9 (`NaN` == `NaN`). Runs in CI for kloppy minimum and latest.
+- [x] Golden data downloaded at test time into a cache outside the repo (`$XDG_CACHE_HOME/spadlstream`); tests skip when offline. No provider data or real-match output committed (NFR-11).
 - [ ] `uv run ruff check`, `uv run ruff format --check`, `uv run mypy` (strict, `src/`), `uv run pytest` pass locally and in CI.
 
 ## Edge cases
@@ -108,13 +108,24 @@ Code ported from socceraction (MIT) keeps an attribution header; `NOTICE` alread
 - kloppy 3.19.1: `kloppy/domain/models/common.py` (`CustomCoordinateSystem`, `Orientation.STATIC_HOME_AWAY`, `Metadata.game_id`), `kloppy/_providers/statsbomb.py` (`load` signature), StatsBomb deserializer (`team_id`/`player_id` as `str`). Tags v3.16.0 / v3.17.0 for the minimum version.
 - Research 002 for the pipeline, mapping table and kloppy-version results.
 
+## Golden match set
+StatsBomb open data, chosen from the competition/match metadata (2026-10-20):
+| Match | Why |
+|---|---|
+| 7584 | World Cup 2018, Belgium v Japan: research 002 baseline |
+| 3869685 | World Cup 2022 final, Argentina v France: extra time, penalties (period 5), xy + shot fidelity v2 |
+| 8656 | World Cup 2018 semi-final, Croatia v England: extra time, no penalties |
+| 19820 | FA WSL 2018/19, Reading v Chelsea: shot fidelity v2 |
+| 266310 | La Liga 2015/16, Deportivo v Barcelona 0–8: older data, many away-team goals |
+
+All 5 match the reference on kloppy 3.17.0 and 3.19.1. No coordinate falls outside 0–105 × 0–68 on any of them, so no clipping is needed for now.
+
 ## Open questions
-- The 4 extra golden matches (one high-fidelity, one with extra time, one with penalties).
 - Cause of the 0.3–0.7 m coordinate offsets and large end-location differences vs the direct converter (research 002 unknowns). Doesn't block: we match the kloppy-based reference, not the direct converter.
-- Whether kloppy can produce coordinates outside 0–105 × 0–68 (the reference doesn't clip; socceraction's `SPADLSchema` declares those bounds but the converter doesn't validate). Check on the golden set.
 - Bug C: unchanged until socceraction#953 is answered or v0.1 ships.
 
 ## Changelog
 - 2026-10-20: rewritten for Python + kloppy (ADR 0005) from research 002; replaces the Go draft.
 - 2026-10-20: approved. PR 1 (scaffolding, CI, `config.py`) done; mypy runs per Python version because pandas-stubs ≥ 3 needs ≥ 3.11 typing.
 - 2026-10-20: PR 2 (`from_kloppy`, `base.py`, `add_names`) done; ID columns pinned to `object` dtype for pandas 3.
+- 2026-10-20: PR 3 (golden harness) done; golden match set chosen; the reference runs as a PEP 723 script instead of a `golden` dependency group. Callers should pass open files to kloppy (paths leak `ResourceWarning`s).

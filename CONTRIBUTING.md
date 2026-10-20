@@ -34,8 +34,10 @@ Requires [uv](https://docs.astral.sh/uv/).
 uv sync                                            # create .venv with dev tools
 uv run ruff check && uv run ruff format --check    # lint + format
 uv run mypy                                        # type-check src/ (strict)
-uv run pytest                                      # tests
+uv run pytest                                      # tests (incl. golden)
+uv run pytest -m "not golden"                      # skip golden tests
 ```
+Golden tests download 5 StatsBomb open-data matches into `~/.cache/spadlstream` (or `$XDG_CACHE_HOME`) and run the socceraction reference in an isolated environment; the first run takes a couple of minutes, later runs use the cache. They skip when offline.
 
 ## Git: GitHub Flow
 - `main` is protected and always releasable; CI must pass to merge.
