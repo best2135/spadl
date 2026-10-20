@@ -38,7 +38,7 @@ _Update at the end of every session._
 ## Open questions
 - Match-state processor ≈ 500 actions/s after the 2026-10-21 speed fix (was 340), bound by ~5 NATS round trips per action; per-match parallelism if backlogs matter. Dev servers accumulate test matches: `docker compose down -v` clears them.
 - Throughput vs NFR-4 (50k actions/s): conversion ≈ 20k/s, `replay --speed max` ≈ 2.5k/s (one ack per publish). Needs pipelined publishing and profiling; not blocking.
-- kloppy 3.19 wheel includes `kloppy/tests/files` (217 MB of provider samples; 3.18 was 0.3 MB). Upstream issue (maintainer to file or approve); images must delete it (NFR-11).
+- kloppy 3.19 wheel includes `kloppy/tests/files` (217 MB of provider samples; 3.18 was 0.3 MB): reported as PySport/kloppy#642, fix PR #643 (wheel 28.7 MB → 240 kB). Until released, images must delete it (NFR-11).
 - kloppy: `statsbomb.load` with file paths leaves streams unclosed (`ResourceWarning`). Worth an upstream issue (maintainer to file or approve).
 - Bug C (`not_headed_shot`) compatibility: decide after socceraction#953 gets an answer, or by v0.1 release.
 - Upstream PR for #952: fix + tests ready (patch in the session scratchpad, regenerable from the issue); open only if a maintainer responds.
