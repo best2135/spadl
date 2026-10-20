@@ -7,10 +7,11 @@ dribble rules are the batch converter's own functions.
 
 import dataclasses
 import math
+from collections.abc import Iterator
 from typing import Any
 
 import pandas as pd
-from kloppy.domain import DatasetTransformer, Event, Metadata, Orientation
+from kloppy.domain import DatasetTransformer, Event, EventDataset, Metadata, Orientation
 
 from . import config
 from .base import _dribble, _dribble_mask
@@ -133,3 +134,13 @@ def _float(value: float | None) -> float:
 def _missing(value: object) -> bool:
     # pandas compares missing IDs as unequal, Python says None == None: keep the batch result.
     return value is None or (isinstance(value, float) and math.isnan(value))
+
+
+def stream_dataset(
+    dataset: EventDataset, game_id: str | int | None = None
+) -> Iterator[StreamedAction]:
+    """Push every event of ``dataset`` through a ``StreamingConverter``, yielding as it goes."""
+    conv = StreamingConverter(dataset.metadata, game_id=game_id)
+    for event in dataset.events:
+        yield from conv.push(event)
+    yield from conv.close()

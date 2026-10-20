@@ -3,7 +3,7 @@
 _Update at the end of every session._
 
 ## Current milestone
-**v0.1** code complete (release pending). **v0.2: NATS, replay, streaming converter** in research/spec (`docs/DESIGN.md` §3)
+**v0.1** code complete (release pending). **v0.2: NATS, replay, streaming converter** code complete (`docs/DESIGN.md` §3)
 
 ## Done
 - 2026-10-20: Planned the project; bootstrapped docs (README, CONTRIBUTING, CLAUDE.md, DESIGN, API, ADRs, LICENSE, NOTICE).
@@ -18,17 +18,18 @@ _Update at the end of every session._
 - 2026-10-20: Pushed `main` to `origin`; first CI run green (5 jobs: lint + Python 3.10/3.13 × kloppy 3.17.0/3.19.1, 129 tests incl. golden). Spec 001 implemented.
 - 2026-10-20: Research 003 (streaming + NATS, verified on nats-server 2.15.1 / nats-py 2.16.0): kloppy order == batch order on all golden matches; batch links a period's last clearance to the next period (3869685); JetStream dedup window defaults to 120 s. Spec 002 drafted.
 - 2026-10-20: Spec 002 approved and implemented: `spadl.StreamingConverter` / `StreamedAction` / `to_frame`; streaming output identical to `from_kloppy` on all 5 golden matches (exact). Fixed a batch bug it exposed (int64 `end_x` with all-integer coordinates). 150 tests.
+- 2026-10-20: Spec 003 approved and implemented: `compose.yaml` (NATS 2.15.1), `spadlstream.stream` (ACTIONS stream, encode/decode, replay with resume, consume), `spadlstream replay` / `consume`. Integration tests on a real server (CI starts one): full replay decodes to exactly `from_kloppy`; crash + resume gives no duplicates. 193 tests. **v0.2 code complete.**
 - Maintainer authorised the agent (2026-10-20) to merge its own PRs and push `main` (private repo); no tags or releases.
 
 ## Next
 1. v0.1 release: PyPI publishing workflow (chore), README/STATUS, tag `v0.1.0` (maintainer).
-2. **Maintainer:** approve spec 003 (`docs/specs/003-nats-replay.md`: compose, `ACTIONS` stream, `replay`, `consume`), incl. its 3 decisions.
+2. v0.2 wrap-up: README/STATUS, then v0.3 research (xT model training, xT + match-state processors).
 
 ## Blockers
 - None. `origin` = `https://github.com/best2135/spadl.git` (added 2026-10-20, still empty). Optional: rename the repo to `spadlstream`.
 
 ## Open questions
-- Throughput ≈ 20k actions/s (batch and streaming, 3869685) vs NFR-4's 50k target: profile in spec 003.
+- Throughput vs NFR-4 (50k actions/s): conversion ≈ 20k/s, `replay --speed max` ≈ 2.5k/s (one ack per publish). Needs pipelined publishing and profiling; not blocking.
 - kloppy: `statsbomb.load` with file paths leaves streams unclosed (`ResourceWarning`). Worth an upstream issue (maintainer to file or approve).
 - Bug C (`not_headed_shot`) compatibility: decide after socceraction#953 gets an answer, or by v0.1 release.
 - Upstream PR for #952: fix + tests ready (patch in the session scratchpad, regenerable from the issue); open only if a maintainer responds.

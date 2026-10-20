@@ -1,0 +1,12 @@
+# NATS server with JetStream for spadlstream (spec 003). Localhost only (NFR-8).
+services:
+  nats:
+    image: docker.io/library/nats:2.15.1
+    command: ["-js", "-sd", "/data"]
+    ports:
+      - "127.0.0.1:4222:4222"
+    volumes:
+      - nats-data:/data
+
+volumes:
+  nats-data:

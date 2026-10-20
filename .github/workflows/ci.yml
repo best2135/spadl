@@ -38,4 +38,8 @@ jobs:
       - if: matrix.kloppy == 'latest'
         run: uv pip install --upgrade kloppy
       - run: uv run --no-sync mypy
+      # Integration tests (spec 003) need JetStream; they must run in CI, not skip.
+      - run: docker run -d --name nats -p 127.0.0.1:4222:4222 nats:2.15.1 -js
       - run: uv run --no-sync pytest
+        env:
+          SPADLSTREAM_REQUIRE_NATS: "1"

@@ -1,6 +1,6 @@
 # 003: NATS backbone, match replay and `consume`
 
-- **Status:** draft
+- **Status:** implemented (approved 2026-10-20 with the recommended decisions)
 - **Milestone:** v0.2 · **Requirements:** FR-4, FR-5, FR-7, NFR-2 (ingest side), NFR-4 (measure), NFR-6, NFR-8
 - **Research:** `docs/research/003-streaming-nats.md` §4
 - **Builds on:** spec 002 (`StreamingConverter`, stable keys)
@@ -32,7 +32,7 @@ Created idempotently by `replay` (and by `spadlstream.stream.ensure_streams`):
 
 ### Messages (`API.md` §3)
 - Subject `spadl.v1.match.<game_id>.action`; `game_id` must match `[A-Za-z0-9_-]+` (NATS subject token).
-- Headers: `Nats-Msg-Id: <key>:<revision>` (key from spec 002 already starts with the provider), `Spadl-Schema: v1`.
+- Headers: `Nats-Msg-Id: <game_id>:<key>:<revision>`, `Spadl-Schema: v1`. (The game ID is needed because dedup is stream-wide: without it, replaying a match under a new `--game-id`, decision 1, would be rejected as duplicates.)
 - Payload JSON: `{"key", "provider", "revision": 0, "action": {...}}`. `action` holds the `StreamedAction` fields minus `key`, with **SPADL names instead of IDs** (`"type": "pass"`, `"result"`, `"bodypart"`), `null` for missing values.
 - `spadlstream.stream.encode(action, provider) -> (headers, bytes)` and `decode(bytes) -> StreamedAction` round-trip exactly.
 
@@ -54,15 +54,15 @@ spadlstream consume --match ID [--from-start] [--nats URL]
 - Ordered consumer on `spadl.v1.match.<ID>.action`: `--from-start` → `DeliverPolicy.ALL`, else `NEW`. Prints one decoded message per line (the JSON payload) until interrupted (Ctrl-C → exit 0).
 
 ## Acceptance criteria
-- [ ] `encode`/`decode` round-trip on every action of a golden match; payload uses names, not IDs.
-- [ ] Integration: `replay --speed max` of match 7584 → the subject holds exactly the `StreamingConverter` output, in order (`to_frame(decoded) == from_kloppy`).
-- [ ] Integration: replay interrupted after N actions, then run again → same result, no duplicate messages (stream message count == action count).
-- [ ] Integration: running `replay` again on a complete match publishes nothing.
-- [ ] Integration: `consume --from-start` prints the match's actions in order.
-- [ ] Timing: with an injected clock, `--speed 10` waits `Δmatch_time / 10` between actions; `--start 2:00:00` publishes nothing from period 1.
-- [ ] `game_id` with a `.` or `*` → usage error (exit 2).
-- [ ] CI: integration tests run against `nats:2.15.1 -js` started in a workflow step; locally they skip when no server is reachable (`SPADLSTREAM_NATS`).
-- [ ] NFR-4 measured and recorded: actions/s for `replay --speed max` (and conversion alone, ≈ 20k/s today).
+- [x] `encode`/`decode` round-trip on every action of a golden match; payload uses names, not IDs.
+- [x] Integration: `replay --speed max` of match 7584 → the subject holds exactly the `StreamingConverter` output, in order (`to_frame(decoded) == from_kloppy`).
+- [x] Integration: replay interrupted after N actions, then run again → same result, no duplicate messages (stream message count == action count).
+- [x] Integration: running `replay` again on a complete match publishes nothing.
+- [x] Integration: `consume --from-start` prints the match's actions in order.
+- [x] Timing: with an injected clock, `--speed 10` waits `Δmatch_time / 10` between actions; `--start 2:00:00` publishes nothing from period 1.
+- [x] `game_id` with a `.` or `*` → usage error (exit 2).
+- [x] CI: integration tests run against `nats:2.15.1 -js` started in a workflow step; locally they skip when no server is reachable (`SPADLSTREAM_NATS`).
+- [x] NFR-4 measured and recorded: actions/s for `replay --speed max` (and conversion alone, ≈ 20k/s today).
 - [ ] Verifier green locally and in CI.
 
 ## Edge cases
@@ -71,7 +71,7 @@ spadlstream consume --match ID [--from-start] [--nats URL]
 - `--start` beyond the end → nothing published, exit 0.
 - Two concurrent replays of the same match: dedup keeps the stream correct; order is still per-publisher. Not supported, documented.
 
-## Decisions (maintainer to confirm)
+## Decisions (approved 2026-10-20)
 1. **Replay identity** (recommended: **same game ID = same match**). Replaying a match that's already in the stream resumes or does nothing; to watch it again *live*, replay under a new `--game-id` (e.g. `7584-demo2`); consumers re-read history with `consume --from-start`. Research 003 §4: purging doesn't reset dedup, so "replay again under the same ID" would need a run ID in every message key, which breaks the "one key per action" model downstream.
 2. **Resume via last stored key + 6 h dedup window** (recommended), rather than only a long window (no protection after 6 h) or only resume (no protection against overlap).
 3. **Names in message payloads, IDs in DataFrames**, as `API.md` §3 already says (readable, ID-order independent).
@@ -86,3 +86,4 @@ spadlstream consume --match ID [--from-start] [--nats URL]
 
 ## Changelog
 - 2026-10-20: draft from research 003.
+- 2026-10-20: approved (recommended decisions) and implemented. Changes while building: `Nats-Msg-Id` includes the game ID (see Messages); `spadl.stream_dataset(dataset, game_id)` helper; `stream.connect` adds its own timeout because nats-py retries an unreachable server forever even with `max_reconnect_attempts=0`. Measured: `replay --speed max` ≈ 2.5k actions/s on 7584 incl. loading (each publish waits for its ack), far below NFR-4's 50k; pipelined publishing is a follow-up.

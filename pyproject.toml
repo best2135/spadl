@@ -21,6 +21,7 @@ classifiers = [
 ]
 dependencies = [
     "kloppy>=3.17",
+    "nats-py>=2.16",
     "pandas>=2.0",
 ]
 
@@ -60,5 +61,6 @@ addopts = ["-ra", "--strict-markers", "--strict-config"]
 xfail_strict = true
 filterwarnings = ["error"]
 markers = [
+    "nats: needs a NATS server with JetStream (SPADLSTREAM_NATS); skips if unreachable",
     "golden: compares against the socceraction reference on downloaded matches (skips offline)",
 ]

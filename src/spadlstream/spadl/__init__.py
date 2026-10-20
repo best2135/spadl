@@ -11,7 +11,7 @@ from .config import (
     results_df,
 )
 from .kloppy import from_kloppy
-from .streaming import StreamedAction, StreamingConverter, to_frame
+from .streaming import StreamedAction, StreamingConverter, stream_dataset, to_frame
 from .utils import add_names
 
 __all__ = [
@@ -27,5 +27,6 @@ __all__ = [
     "from_kloppy",
     "results",
     "results_df",
+    "stream_dataset",
     "to_frame",
 ]

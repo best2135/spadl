@@ -183,3 +183,59 @@ def test_closed_pipe_exits_quietly(
     monkeypatch.setattr("sys.stdout", ClosedPipe())
     assert cli.main(CONVERT) == 1
     assert capsys.readouterr().err == ""
+
+
+REPLAY = ["replay", "--provider", "statsbomb", "--events", "e.json", "--lineups", "l.json"]
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        pytest.param([*REPLAY], id="replay-missing-game-id"),
+        pytest.param([*REPLAY, "--game-id", "75.84"], id="replay-dot-in-game-id"),
+        pytest.param([*REPLAY, "--game-id", "*"], id="replay-wildcard-game-id"),
+        pytest.param([*REPLAY, "--game-id", "1", "--speed", "0"], id="replay-speed-0"),
+        pytest.param([*REPLAY, "--game-id", "1", "--speed", "fast"], id="replay-speed-word"),
+        pytest.param([*REPLAY, "--game-id", "1", "--start", "2:00"], id="replay-start-short"),
+        pytest.param([*REPLAY, "--game-id", "1", "--start", "0:10:00"], id="replay-period-0"),
+        pytest.param([*REPLAY, "--game-id", "1", "--start", "1:10:60"], id="replay-seconds-60"),
+        pytest.param(["consume"], id="consume-missing-match"),
+        pytest.param(["consume", "--match", "a.b"], id="consume-dot"),
+    ],
+)
+def test_stream_usage_errors_exit_2(argv: list[str], capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, err = run(argv, capsys)
+    assert code == 2
+    assert out == ""
+    assert err
+
+
+def test_replay_unreachable_nats_exits_1(
+    fake_load: list[tuple[Path, Path]], capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out, err = run([*REPLAY, "--game-id", "1", "--nats", "nats://127.0.0.1:1"], capsys)
+    assert code == 1
+    assert out == ""
+    assert "cannot reach NATS at nats://127.0.0.1:1" in err
+    assert "Traceback" not in err
+
+
+def test_consume_unreachable_nats_exits_1(capsys: pytest.CaptureFixture[str]) -> None:
+    code, _, err = run(["consume", "--match", "1", "--nats", "nats://127.0.0.1:1"], capsys)
+    assert code == 1
+    assert "cannot reach NATS" in err
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("1:00:00", (1, 0.0)), ("2:15:30", (2, 930.0)), ("4:105:05", (4, 6305.0))],
+)
+def test_match_time(value: str, expected: tuple[int, float]) -> None:
+    assert cli._match_time(value) == expected
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"), [("max", None), ("1", 1.0), ("10", 10.0), ("2.5", 2.5)]
+)
+def test_speed(value: str, expected: float | None) -> None:
+    assert cli._speed(value) == expected

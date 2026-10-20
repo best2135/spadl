@@ -39,6 +39,14 @@ $ spadlstream convert --provider statsbomb --events 7584.json --lineups 7584_lin
       --game-id 7584 > 7584.csv          # or --format json, --out FILE
 ```
 
+Stream a match through NATS (v0.2):
+```console
+$ docker compose up -d                               # NATS with JetStream on localhost:4222
+$ spadlstream replay --provider statsbomb --events 7584.json --lineups 7584_lineups.json \
+      --game-id 7584 --speed 10 &                    # match time, 10x faster
+$ spadlstream consume --match 7584 --from-start      # one JSON action per line
+```
+
 ## Architecture
 An event-driven pipeline. The `ACTIONS` stream is the source of truth; everything derived from it can be rebuilt by replaying it.
 

@@ -36,6 +36,7 @@ uv run ruff check && uv run ruff format --check    # lint + format
 uv run mypy                                        # type-check src/ (strict)
 uv run pytest                                      # tests (incl. golden)
 uv run pytest -m "not golden"                      # skip golden tests
+docker compose up -d                               # NATS for the integration tests (`-m nats`)
 ```
 Golden tests download 5 StatsBomb open-data matches into `~/.cache/spadlstream` (or `$XDG_CACHE_HOME`) and run the socceraction reference in an isolated environment; the first run takes a couple of minutes, later runs use the cache. They skip when offline.
 

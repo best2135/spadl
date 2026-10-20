@@ -1,10 +1,12 @@
-"""Command-line interface (spec 001, ``docs/API.md`` §2).
+"""Command-line interface (specs 001 and 003, ``docs/API.md`` §2).
 
 Exit codes: 0 ok, 1 runtime error, 2 usage error. Data goes to stdout unless ``--out``;
 logs and errors go to stderr.
 """
 
 import argparse
+import asyncio
+import contextlib
 import json
 import logging
 import os
@@ -15,8 +17,8 @@ import pandas as pd
 from kloppy import statsbomb
 from kloppy.domain import EventDataset
 
-from . import __version__
-from .spadl import from_kloppy
+from . import __version__, stream
+from .spadl import from_kloppy, stream_dataset
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +27,13 @@ def main(argv: list[str] | None = None) -> int:
     """Run the CLI with ``argv`` (default: ``sys.argv[1:]``) and return the exit code."""
     args = _parser().parse_args(argv)
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
-    return _convert(args)
+    logging.getLogger("spadlstream").setLevel(logging.INFO)
+    if args.command == "convert":
+        return _convert(args)
+    try:
+        return asyncio.run(_replay(args) if args.command == "replay" else _consume(args))
+    except KeyboardInterrupt:
+        return 0
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -46,6 +54,23 @@ def _parser() -> argparse.ArgumentParser:
     )
     convert.add_argument("--format", choices=["csv", "json"], default="csv")
     convert.add_argument("--out", type=Path, help="output file (default: stdout)")
+
+    nats_url = os.environ.get("SPADLSTREAM_NATS", stream.DEFAULT_URL)
+    replay = commands.add_parser("replay", help="publish a stored match to NATS in match time")
+    replay.add_argument("--provider", required=True, choices=["statsbomb"])
+    replay.add_argument("--events", required=True, type=Path, help="provider event file")
+    replay.add_argument("--lineups", required=True, type=Path, help="lineup file")
+    replay.add_argument("--game-id", required=True, type=_subject_token, help="match ID on NATS")
+    replay.add_argument(
+        "--speed", type=_speed, default=None, help="1, 10, any factor, or max (default: max)"
+    )
+    replay.add_argument("--start", type=_match_time, help="skip to PERIOD:MM:SS")
+    replay.add_argument("--nats", default=nats_url, help=f"server URL (default: {nats_url})")
+
+    consume = commands.add_parser("consume", help="print a match's actions as JSON lines")
+    consume.add_argument("--match", required=True, type=_subject_token, help="match ID on NATS")
+    consume.add_argument("--from-start", action="store_true", help="include earlier actions")
+    consume.add_argument("--nats", default=nats_url, help=f"server URL (default: {nats_url})")
     return parser
 
 
@@ -75,6 +100,93 @@ def _convert(args: argparse.Namespace) -> int:
         print(f"spadlstream: error: {e}", file=sys.stderr)
         return 1
     return 0
+
+
+async def _replay(args: argparse.Namespace) -> int:
+    try:
+        dataset = _load_statsbomb(args.events, args.lineups)
+        game_id = _game_id(args.game_id)
+        nc = await _connect(args.nats)
+        try:
+            result = await stream.replay(
+                nc.jetstream(),
+                stream_dataset(dataset, game_id=game_id),
+                game_id=args.game_id,
+                provider=args.provider,
+                speed=args.speed,
+                start=args.start,
+            )
+        finally:
+            await nc.close()
+    except Exception as e:  # CLI boundary
+        logger.debug("replay failed", exc_info=True)
+        print(f"spadlstream: error: {e}", file=sys.stderr)
+        return 1
+    logger.info(
+        "replay done game_id=%s published=%d duplicates=%d skipped=%d",
+        args.game_id,
+        result.published,
+        result.duplicates,
+        result.skipped,
+    )
+    return 0
+
+
+async def _consume(args: argparse.Namespace) -> int:
+    try:
+        nc = await _connect(args.nats)
+    except Exception as e:
+        print(f"spadlstream: error: {e}", file=sys.stderr)
+        return 1
+    payloads = stream.messages(nc.jetstream(), args.match, args.from_start)
+    try:
+        async with contextlib.aclosing(payloads):
+            async for payload in payloads:
+                sys.stdout.write(payload.decode() + "\n")
+                sys.stdout.flush()
+    except BrokenPipeError:
+        _silence_stdout()
+        return 1
+    finally:
+        await nc.close()
+    return 0
+
+
+async def _connect(url: str) -> stream.Client:
+    try:
+        return await stream.connect(url)
+    except (asyncio.TimeoutError, TimeoutError, OSError) as e:  # distinct types before 3.11
+        raise RuntimeError(f"cannot reach NATS at {url}") from e
+
+
+def _subject_token(value: str) -> str:
+    try:
+        stream.subject(value)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e)) from e
+    return value
+
+
+def _speed(value: str) -> float | None:
+    if value == "max":
+        return None
+    try:
+        speed = float(value)
+    except ValueError:
+        speed = 0.0
+    if not speed > 0:
+        raise argparse.ArgumentTypeError(f"expected a positive number or 'max', got {value!r}")
+    return speed
+
+
+def _match_time(value: str) -> tuple[int, float]:
+    try:
+        period, minutes, seconds = (int(part) for part in value.split(":"))
+    except ValueError:
+        period, minutes, seconds = 0, 0, -1
+    if period < 1 or minutes < 0 or not 0 <= seconds < 60:
+        raise argparse.ArgumentTypeError(f"expected PERIOD:MM:SS, got {value!r}")
+    return period, minutes * 60.0 + seconds
 
 
 def _silence_stdout() -> None:

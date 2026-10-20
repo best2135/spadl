@@ -18,12 +18,13 @@ actions = spadl.from_kloppy(dataset, game_id=7584)  # pandas DataFrame
 ```
 spadlstream convert --provider statsbomb --events FILE --lineups FILE
                     [--game-id ID] [--format csv|json] [--out FILE]  # v0.1
-spadlstream serve   [--config FILE] [--nats nats://localhost:4222]  # v0.2
-spadlstream replay  --provider statsbomb --events FILE [--speed 1|10|max]  # v0.2
-spadlstream consume --match ID [--from-start]                       # v0.2
+spadlstream replay  --provider statsbomb --events FILE --lineups FILE --game-id ID
+                    [--speed 1|10|max] [--start PERIOD:MM:SS] [--nats URL]  # v0.2
+spadlstream consume --match ID [--from-start] [--nats URL]          # v0.2
+spadlstream serve   [--config FILE] [--nats URL]                    # v0.3/v0.4
 spadlstream --version
 ```
-Exit codes: 0 ok, 1 runtime error, 2 usage error. Logs to stderr, data to stdout unless `--out`. `--game-id` becomes an integer when it is all digits. JSON is an array of records with `null` for missing values.
+`--nats` defaults to `$SPADLSTREAM_NATS` or `nats://localhost:4222`; game IDs on NATS must match `[A-Za-z0-9_-]+`. `replay` resumes after the last stored action of that game ID; `consume` prints one JSON payload per line until Ctrl-C. Exit codes: 0 ok, 1 runtime error (incl. NATS unreachable), 2 usage error. Logs to stderr, data to stdout unless `--out`. `--game-id` becomes an integer when it is all digits. JSON is an array of records with `null` for missing values.
 
 ## 3. Event stream: NATS (v0.2)
 | Subject | Payload |
@@ -32,7 +33,7 @@ Exit codes: 0 ok, 1 runtime error, 2 usage error. Logs to stderr, data to stdout
 | `spadl.v1.match.<game_id>.correction` | `{key, op: upsert\|delete, revision, action?}` |
 | `spadl.v1.match.<game_id>.xt` / `.state` | xT value per key / match state snapshot |
 
-Headers: `Nats-Msg-Id: <provider>:<event_id>:<revision>`, `Spadl-Schema: v1`. `action` uses SPADL names (`"type": "pass"`), not IDs; positional `action_id` is not sent.
+Stream `ACTIONS` (file storage, 6 h dedup window). Headers: `Nats-Msg-Id: <game_id>:<key>:<revision>`, `Spadl-Schema: v1`. `action` uses SPADL names (`"type": "pass"`), not IDs; positional `action_id` is not sent.
 
 **Stable keys** (spec 002): `<provider>:<event_id>`; synthetic dribbles `<provider>:<prev_event_id>><next_event_id>#dribble`.
 
