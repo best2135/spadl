@@ -1,0 +1,23 @@
+# Build output
+/bin/
+/dist/
+
+# Downloaded provider data (never committed)
+/data/
+
+# Go
+*.test
+*.out
+coverage.*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+mlruns/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store

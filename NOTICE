@@ -1,0 +1,24 @@
+spadlstream
+Copyright 2026 The spadlstream Authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party data
+----------------
+This repository does not distribute provider data. Tools and tests may
+download StatsBomb open data (https://github.com/statsbomb/open-data),
+which is governed by the StatsBomb Public Data User Agreement, not by
+this project's license. Among other terms, it prohibits redistributing
+the data and commercially exploiting it, and requires publications of
+analysis to credit StatsBomb with its logo. Users are responsible for
+complying with it.
+
+Opta and Wyscout formats are supported for interoperability only; their
+data is not distributed with this project.
+
+Third-party code
+----------------
+The SPADL definitions and the StatsBomb conversion logic are ported from
+socceraction (https://github.com/ML-KULeuven/socceraction),
+Copyright (c) 2019 KU Leuven Machine Learning Research Group,
+licensed under the MIT License.
