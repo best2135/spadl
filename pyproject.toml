@@ -46,10 +46,16 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM", "N", "RUF"]
 files = ["src"]
 strict = true
 
+[[tool.mypy.overrides]]
+# kloppy ships no py.typed marker; analyse its (annotated) source anyway.
+module = ["kloppy", "kloppy.*"]
+follow_untyped_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 xfail_strict = true
+filterwarnings = ["error"]
 markers = [
     "golden: compares against the socceraction reference on downloaded matches (skips offline)",
 ]

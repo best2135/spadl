@@ -36,7 +36,7 @@ def add_names(
 ```
 - `game_id` defaults to `dataset.metadata.game_id` (StatsBomb leaves it `None`).
 - **Columns** (this order): `game_id, original_event_id, action_id, period_id, time_seconds, team_id, player_id, start_x, start_y, end_x, end_y, type_id, result_id, bodypart_id`. Names and IDs as socceraction 1.5.3 `spadl.config`.
-- **Dtypes:** `action_id, period_id, type_id, result_id, bodypart_id` int64; `time_seconds` and coordinates float64; `original_event_id, team_id, player_id` keep kloppy's values (strings for StatsBomb, `None` if absent); `game_id` as passed.
+- **Dtypes:** `action_id, period_id, type_id, result_id, bodypart_id` int64; `time_seconds` and coordinates float64; `original_event_id, team_id, player_id` keep kloppy's values (strings for StatsBomb, `None` if absent); `game_id` as passed. These four are `object` columns on pandas 2 and 3 (pandas 3's default `str` dtype breaks the reference's dribble step, `shift(fill_value=0)`).
 - **Coordinates:** metres, origin bottom-left, y bottom → top, 105 × 68, home team attacking left → right in **every** period (kloppy `STATIC_HOME_AWAY`, `CustomCoordinateSystem`, `standardized=True`). Not clipped (the reference doesn't clip).
 - **Errors:** `TypeError` if `dataset` isn't a kloppy `EventDataset`. Providers other than StatsBomb: `UserWarning` ("not validated"), conversion still runs.
 - **Logging:** `logging.getLogger("spadlstream.spadl")`; one DEBUG record per conversion with `game_id`, provider, event and action counts.
@@ -75,13 +75,13 @@ Code ported from socceraction (MIT) keeps an attribution header; `NOTICE` alread
 
 ## Acceptance criteria
 - [x] `actiontypes`, `results`, `bodyparts`, `field_length`, `field_width` equal socceraction 1.5.3's `spadl.config` (test hard-codes the expected lists, so it runs without socceraction).
-- [ ] Each row of the mapping table in research 002 §1 has a parametrized test on a synthetic kloppy event (incl. set-piece variants, `None` pass result → dropped, own goal → bad_touch/owngoal, second yellow → red_card, goalkeeper override order).
-- [ ] `_parse_bodypart`: every qualifier branch and the default, tested.
-- [ ] End location: pass → receiver, carry → end, shot → result coordinates, else start, else `None`; tested per type.
-- [ ] Orientation: a home-team event in period 2 attacking the right goal ends with x > 52.5 (regression test for research 002 surprise D).
-- [ ] Stable sort by (game, period, time); `non_action` dropped; clearance end = next action's start; `action_id` = 0..n-1 after dribble insertion: synthetic tests per rule.
-- [ ] Output columns, order and dtypes as in Interface.
-- [ ] Non-`EventDataset` input → `TypeError`; non-StatsBomb provider → `UserWarning`.
+- [x] Each row of the mapping table in research 002 §1 has a parametrized test on a synthetic kloppy event (incl. set-piece variants, `None` pass result → dropped, own goal → bad_touch/owngoal, second yellow → red_card, goalkeeper override order).
+- [x] `_parse_bodypart`: every qualifier branch and the default, tested.
+- [x] End location: pass → receiver, carry → end, shot → result coordinates, else start, else `None`; tested per type.
+- [x] Orientation: a home-team event in period 2 attacking the right goal ends with x > 52.5 (regression test for research 002 surprise D).
+- [x] Stable sort by (game, period, time); `non_action` dropped; clearance end = next action's start; `action_id` = 0..n-1 after dribble insertion: synthetic tests per rule.
+- [x] Output columns, order and dtypes as in Interface.
+- [x] Non-`EventDataset` input → `TypeError`; non-StatsBomb provider → `UserWarning`.
 - [ ] CLI: synthetic fixture → CSV and JSON parse back to the same DataFrame; missing `--lineups` → exit 2; unreadable file → exit 1 with a message on stderr.
 - [ ] **Golden:** on the golden match set, `from_kloppy` equals the patched reference on the same kloppy version: same rows in the same order, ints and strings exact, floats ±1e-9 (`NaN` == `NaN`). Runs in CI for kloppy minimum and latest.
 - [ ] Golden data downloaded at test time into a cache outside the repo (`$XDG_CACHE_HOME/spadlstream`); tests skip when offline. No provider data or real-match output committed (NFR-11).
@@ -93,6 +93,7 @@ Code ported from socceraction (MIT) keeps an attribution header; `NOTICE` alread
 - Extra time (periods 3–4) and penalty shoot-outs (period 5): passed through; covered by the golden set.
 - Empty dataset → empty DataFrame with the right columns and dtypes.
 - Ties in `time_seconds`: original event order kept (stable sort).
+- Synthetic dribbles have no provider event: `original_event_id` is `NaN`, as in the reference.
 
 ## Decisions (approved 2026-10-20)
 1. **Reference = socceraction's kloppy converter with exactly two patches** (`CustomCoordinateSystem`, `STATIC_HOME_AWAY`), per ADR 0005. All other rules reproduced as-is, including the differences from the direct converter (research 002 surprise E) and bug C (#953). Rule fixes come later as separate specs with their own golden allowances. *Recommended:* zero-diff golden tests are the simplest proof of correctness.
@@ -116,3 +117,4 @@ Code ported from socceraction (MIT) keeps an attribution header; `NOTICE` alread
 ## Changelog
 - 2026-10-20: rewritten for Python + kloppy (ADR 0005) from research 002; replaces the Go draft.
 - 2026-10-20: approved. PR 1 (scaffolding, CI, `config.py`) done; mypy runs per Python version because pandas-stubs ≥ 3 needs ≥ 3.11 typing.
+- 2026-10-20: PR 2 (`from_kloppy`, `base.py`, `add_names`) done; ID columns pinned to `object` dtype for pandas 3.
