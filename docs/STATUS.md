@@ -22,7 +22,7 @@ _Update at the end of every session._
 
 ## Next
 1. v0.1 release: PyPI publishing workflow (chore), README/STATUS, tag `v0.1.0` (maintainer).
-2. Draft spec 003 (NATS stream config, replay, ingest resume, `consume`, compose); maintainer approves.
+2. **Maintainer:** approve spec 003 (`docs/specs/003-nats-replay.md`: compose, `ACTIONS` stream, `replay`, `consume`), incl. its 3 decisions.
 
 ## Blockers
 - None. `origin` = `https://github.com/best2135/spadl.git` (added 2026-10-20, still empty). Optional: rename the repo to `spadlstream`.

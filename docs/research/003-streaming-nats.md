@@ -47,6 +47,8 @@ Golden set, last action per period: one case, 3869685 period 4 ends with a **cle
 - **Ordering:** one stream over `spadl.v1.match.*.action`; a durable pull consumer with `filter_subject="spadl.v1.match.7584.action"` received only that match, in stream order.
 - **Crash recovery:** messages fetched but not acked before the consumer went away were redelivered after `ack_wait` (`metadata.num_delivered == 2`); acked ones weren't. Processors therefore see each message *at least once* and must be idempotent (DESIGN.md already says so).
 - **Resume ingest:** `js.get_last_msg(stream, subject)` returns the last stored message for a match (seq, data, headers): ingest can resume after it instead of relying on the dedup window.
+- **Ordered consumer:** `js.subscribe(subject, ordered_consumer=True, deliver_policy=DeliverPolicy.ALL)` delivered one match's messages in order (`DeliverPolicy`: `ALL`, `LAST`, `NEW`, `BY_START_SEQUENCE`, `BY_START_TIME`, `LAST_PER_SUBJECT`). Fits `consume`.
+- **Purge doesn't reset dedup:** `js.purge_stream(name, subject=…)` removed one match's messages, but re-publishing a purged `Nats-Msg-Id` inside the window still returned `duplicate=True`. With a match-length window, "purge and replay again" publishes nothing.
 - **KV:** `js.create_key_value(bucket=...)`, `put` → revision, `get` → `.value`, `.revision`. Fits `MATCH_STATE`.
 
 ### 5. Per-event coordinate transform
