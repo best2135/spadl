@@ -17,17 +17,18 @@ _Update at the end of every session._
 - 2026-10-20: PR 4: `spadlstream convert` (CSV/JSON, stdout or `--out`, exit codes 0/1/2) and `--version`; end-to-end test on match 7584. **v0.1 code complete**; 129 tests.
 - 2026-10-20: Pushed `main` to `origin`; first CI run green (5 jobs: lint + Python 3.10/3.13 × kloppy 3.17.0/3.19.1, 129 tests incl. golden). Spec 001 implemented.
 - 2026-10-20: Research 003 (streaming + NATS, verified on nats-server 2.15.1 / nats-py 2.16.0): kloppy order == batch order on all golden matches; batch links a period's last clearance to the next period (3869685); JetStream dedup window defaults to 120 s. Spec 002 drafted.
+- 2026-10-20: Spec 002 approved and implemented: `spadl.StreamingConverter` / `StreamedAction` / `to_frame`; streaming output identical to `from_kloppy` on all 5 golden matches (exact). Fixed a batch bug it exposed (int64 `end_x` with all-integer coordinates). 150 tests.
 - Maintainer authorised the agent (2026-10-20) to merge its own PRs and push `main` (private repo); no tags or releases.
 
 ## Next
 1. v0.1 release: PyPI publishing workflow (chore), README/STATUS, tag `v0.1.0` (maintainer).
-2. **Maintainer:** review research 003 and approve spec 002 (streaming converter), incl. its 2 decisions.
-3. Then: build spec 002; draft spec 003 (NATS stream config, replay, ingest resume, `consume`).
+2. Draft spec 003 (NATS stream config, replay, ingest resume, `consume`, compose); maintainer approves.
 
 ## Blockers
 - None. `origin` = `https://github.com/best2135/spadl.git` (added 2026-10-20, still empty). Optional: rename the repo to `spadlstream`.
 
 ## Open questions
+- Throughput ≈ 20k actions/s (batch and streaming, 3869685) vs NFR-4's 50k target: profile in spec 003.
 - kloppy: `statsbomb.load` with file paths leaves streams unclosed (`ResourceWarning`). Worth an upstream issue (maintainer to file or approve).
 - Bug C (`not_headed_shot`) compatibility: decide after socceraction#953 gets an answer, or by v0.1 release.
 - Upstream PR for #952: fix + tests ready (patch in the session scratchpad, regenerable from the issue); open only if a maintainer responds.

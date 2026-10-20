@@ -110,8 +110,8 @@ compose.yaml    NATS server + spadlstream service                  v0.2
 ### Key decisions
 - **Subjects per match**, versioned: ordering guaranteed per match; follow one match or all.
 - **Raw vs derived:** `ACTIONS` is the source of truth; `INSIGHTS` can be rebuilt from it after a model upgrade.
-- **Stable action keys:** SPADL's `action_id` is positional and shifts when dribbles/interceptions are inserted, so streamed actions carry a stable `key` built from provider event IDs (`API.md` §3).
-- **One-action lookahead:** clearance end locations and synthetic dribbles depend on the next action, so the streaming converter emits an action once the next arrives (or the period ends). One event of delay, identical output to batch (FR-6).
+- **Stable action keys:** SPADL's `action_id` is positional and shifts when dribbles are inserted, so streamed actions carry a stable `key` built from provider event IDs (`API.md` §3).
+- **One-action lookahead:** clearance end locations and synthetic dribbles depend on the next action, so the streaming converter emits an action once the next action arrives, even across periods (batch links a period's last clearance to the next period; spec 002), and the last one at the end of the match. One action of delay, identical output to batch (FR-6).
 - **Corrections:** edits/deletes become correction messages; processors reverse the old contribution and apply the new one.
 - **Idempotent processors:** JetStream redelivers after a crash; processors track what they applied (NFR-2).
 - **JSON messages** for v1; protobuf only if benchmarks demand it.

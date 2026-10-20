@@ -12,6 +12,7 @@ actions = spadl.from_kloppy(dataset, game_id=7584)  # pandas DataFrame
 ```
 - Columns and type/result/bodypart IDs identical to socceraction's SPADL (`game_id, original_event_id, action_id, period_id, time_seconds, team_id, player_id, start_x, start_y, end_x, end_y, type_id, result_id, bodypart_id`), so existing VAEP/xT code works unchanged. Team, player and event IDs keep kloppy's types (strings for StatsBomb); dtypes in spec 001.
 - `spadl.actiontypes`, `spadl.results`, `spadl.bodyparts`: name lists in ID order; `spadl.add_names(actions)` adds `*_name` columns.
+- Streaming (v0.2, spec 002): `conv = spadl.StreamingConverter(dataset.metadata, game_id=...)`; `conv.push(event)` and `conv.close()` return finished `spadl.StreamedAction`s (SPADL fields + stable `key`, no `action_id`); `spadl.to_frame(actions)` equals `from_kloppy`.
 
 ## 2. CLI
 ```
@@ -33,7 +34,7 @@ Exit codes: 0 ok, 1 runtime error, 2 usage error. Logs to stderr, data to stdout
 
 Headers: `Nats-Msg-Id: <provider>:<event_id>:<revision>`, `Spadl-Schema: v1`. `action` uses SPADL names (`"type": "pass"`), not IDs; positional `action_id` is not sent.
 
-**Stable keys:** `<provider>:<event_id>`; inserted interceptions `…#interception`; synthetic dribbles `<provider>:<prev_event_id>><next_event_id>#dribble`.
+**Stable keys** (spec 002): `<provider>:<event_id>`; synthetic dribbles `<provider>:<prev_event_id>><next_event_id>#dribble`.
 
 ## 4. HTTP / WebSocket (v0.4, sketch)
 `GET /v1/matches`, `GET /v1/matches/{id}/state`, `GET /v1/matches/{id}/actions`, `WS /v1/live/{id}`, `/healthz`, `/metrics`. Errors: `{"error": {"code", "message"}}`. Optional `Authorization: Bearer <key>`.

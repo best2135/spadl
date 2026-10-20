@@ -95,13 +95,7 @@ def from_kloppy(dataset: EventDataset, game_id: str | int | None = None) -> pd.D
     if not isinstance(dataset, EventDataset):
         raise TypeError(f"expected a kloppy EventDataset, got {type(dataset).__name__}")
     provider = dataset.metadata.provider
-    if provider not in _VALIDATED_PROVIDERS:
-        warnings.warn(
-            f"Converting {provider} data has not been validated against socceraction; "
-            "the result may be incorrect or incomplete.",
-            UserWarning,
-            stacklevel=2,
-        )
+    _warn_if_unvalidated(provider, stacklevel=3)
     if game_id is None:
         game_id = dataset.metadata.game_id
 
@@ -113,9 +107,7 @@ def from_kloppy(dataset: EventDataset, game_id: str | int | None = None) -> pd.D
         ),
     )
     rows = [_to_row(event, game_id) for event in spadl_dataset.events]
-    columns = [c for c in COLUMNS if c != "action_id"]
-    # object ID columns behave as on pandas 2 (see base._add_dribbles).
-    actions = pd.DataFrame(rows, columns=columns).astype(dict.fromkeys(_ID_COLUMNS, object))
+    actions = _rows_to_frame(rows)
 
     actions = actions.sort_values(
         ["game_id", "period_id", "time_seconds"], kind="mergesort"
@@ -133,6 +125,24 @@ def from_kloppy(dataset: EventDataset, game_id: str | int | None = None) -> pd.D
         extra={"game_id": game_id, "provider": str(provider)},
     )
     return actions
+
+
+def _rows_to_frame(rows: list[dict[str, Any]]) -> pd.DataFrame:
+    columns = [c for c in COLUMNS if c != "action_id"]
+    # object ID columns behave as on pandas 2 (see base._add_dribbles); float coordinates even
+    # when every value is a whole number, so a clearance can take a fractional end.
+    dtypes = {c: t for c, t in _DTYPES.items() if c in columns and t != "int64"}
+    return pd.DataFrame(rows, columns=columns).astype(dtypes)
+
+
+def _warn_if_unvalidated(provider: Provider, stacklevel: int) -> None:
+    if provider not in _VALIDATED_PROVIDERS:
+        warnings.warn(
+            f"Converting {provider} data has not been validated against socceraction; "
+            "the result may be incorrect or incomplete.",
+            UserWarning,
+            stacklevel=stacklevel,
+        )
 
 
 def _spadl_coordinate_system(

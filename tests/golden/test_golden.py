@@ -134,3 +134,26 @@ def test_cli_end_to_end(tmp_path: Path) -> None:
                                    equal_nan=True, err_msg=column)  # fmt: skip
     for column in ID_COLUMNS:
         assert _ids(actual[column]) == _ids(expected[column]), column
+
+
+@pytest.mark.parametrize("match_id", list(GOLDEN_MATCHES), ids=[str(m) for m in GOLDEN_MATCHES])
+def test_streaming_equals_batch(match_id: int) -> None:
+    """Spec 002: event-by-event conversion is identical to ``from_kloppy`` (FR-6)."""
+    events, lineups = _download("events", match_id), _download("lineups", match_id)
+    with events.open("rb") as event_data, lineups.open("rb") as lineup_data:
+        dataset = statsbomb.load(event_data=event_data, lineup_data=lineup_data)
+
+    conv = spadl.StreamingConverter(dataset.metadata, game_id=match_id)
+    streamed = [action for event in dataset.events for action in conv.push(event)]
+    streamed += conv.close()
+
+    pd.testing.assert_frame_equal(
+        spadl.to_frame(streamed), spadl.from_kloppy(dataset, game_id=match_id)
+    )
+    keys = [a.key for a in streamed]
+    assert len(set(keys)) == len(keys)
+    for action in streamed:
+        if action.original_event_id is None:
+            assert action.key.endswith("#dribble")
+        else:
+            assert action.key == f"statsbomb:{action.original_event_id}"

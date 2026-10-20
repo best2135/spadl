@@ -173,3 +173,14 @@ def test_warns_for_unvalidated_provider() -> None:
 def test_no_warning_for_statsbomb(recwarn: pytest.WarningsRecorder) -> None:
     spadl.from_kloppy(dataset([pass_(1, (50, 30), (52, 30))]))
     assert not [w for w in recwarn if issubclass(w.category, UserWarning)]
+
+
+def test_clearance_end_into_integer_end_column() -> None:
+    """Regression: with every end x an integer, end_x was int64 and setting a clearance's
+    fractional end raised on pandas 3 (found by spec 002's streaming tests)."""
+    events = [
+        event("clearance", seconds=1, at=(10, 30), player=A1),
+        pass_(2, (52.5, 34), (40, 34)),
+    ]
+    actions = spadl.from_kloppy(dataset(events))
+    assert (actions.end_x[0], actions.end_y[0]) == (52.5, 34)
