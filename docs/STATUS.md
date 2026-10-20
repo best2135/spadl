@@ -30,7 +30,7 @@ _Update at the end of every session._
 
 ## Next
 1. v0.1 release: PyPI publishing workflow (chore), README/STATUS, tag `v0.1.0` (maintainer).
-2. v0.4: maintainer decisions on research 005 (framework, `.state` as a delta, NFR-5), then spec 006.
+2. v0.4: spec 006 (API, dashboard, compose demo) drafted; awaiting maintainer approval, then build it.
 
 ## Blockers
 - None. `origin` = `https://github.com/best2135/spadl.git` (added 2026-10-20, still empty). Optional: rename the repo to `spadlstream`.
