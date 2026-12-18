@@ -1,62 +1,34 @@
-# spadlstream
+<div align="center">
+  <img src="docs/images/logo.svg" alt="spadlstream logo" width="112" height="112">
+  <h1>spadlstream</h1>
 
-**Real-time football analytics in Python.** spadlstream turns match-event data from providers like StatsBomb into [SPADL](https://github.com/ML-KULeuven/socceraction) actions, streams them through NATS JetStream, and computes live analytics such as expected threat (xT), for a dashboard or a notebook.
+  <p>
+    <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+">
+    <img src="https://img.shields.io/badge/Events-kloppy%20%E2%86%92%20SPADL-10B981" alt="kloppy to SPADL">
+    <img src="https://img.shields.io/badge/Streaming-NATS%20JetStream-27AAE1" alt="NATS JetStream">
+    <img src="https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI">
+    <img src="https://img.shields.io/badge/License-Apache--2.0-2563EB" alt="Apache-2.0">
+  </p>
 
-> **Status: early development.** The v0.1 converter and CLI work from a source checkout; not on PyPI yet. See the [roadmap](docs/DESIGN.md#3-roadmap) and [current status](docs/STATUS.md).
+  <p>
+    <a href="#run-it-locally">Run locally</a> ·
+    <a href="#architecture">Architecture</a> ·
+    <a href="#milestones">Milestones</a> ·
+    <a href="#check-a-change">Checks</a> ·
+    <a href="#documentation">Docs</a>
+  </p>
+</div>
 
-## Why
-- **SPADL is the common language of football action-value models** (VAEP, xT), but its reference library, [socceraction](https://github.com/ML-KULeuven/socceraction), is no longer maintained. Its [kloppy](https://github.com/PySport/kloppy) converter crashes on kloppy ≥ 3.17 and mirrors second-half coordinates on every version ([research 002](docs/research/002-kloppy-spadl.md)).
-- **kloppy is maintained and loads 14 providers** into one event model, but doesn't produce SPADL.
-- **SPADL tooling is batch-only:** load a finished match, analyse it afterwards. We know of no open pipeline that keeps SPADL and its metrics correct *while* a match is happening, including when the provider corrects events.
+spadlstream is a real-time football analytics library and streaming pipeline in Python. It converts match-event data from
+providers supported by [kloppy](https://github.com/PySport/kloppy) (such as StatsBomb) into
+[SPADL](https://github.com/ML-KULeuven/socceraction) actions, streams them through NATS JetStream, and computes live
+action-value analytics such as expected threat (xT) for dashboards and notebooks.
 
-spadlstream fills both gaps: a maintained kloppy → SPADL converter, and a streaming pipeline built on it.
-
-## Features
-| Feature | Milestone |
-|---|---|
-| kloppy → SPADL converter, output-compatible with socceraction (same columns and IDs) | v0.1 |
-| `spadlstream convert` CLI: match file → CSV / JSON | v0.1 |
-| Streaming through NATS JetStream; replay stored matches at any speed | v0.2 |
-| Live xT and match state; exact totals after crashes and provider corrections | v0.3 |
-| Browser dashboard and WebSocket API; `docker compose up` demo | v0.4 |
-| Python client: live or stored matches straight into pandas | v0.5 |
-| Opta and Wyscout via kloppy; Parquet archive | v0.6 |
-
-## Usage
-Not on PyPI yet. From a checkout: `uv sync`, then prefix commands with `uv run`. Interface: [spec 001](docs/specs/001-spadl-kloppy.md).
-
-```python
-from kloppy import statsbomb
-from spadlstream import spadl
-
-dataset = statsbomb.load(event_data="7584.json", lineup_data="7584_lineups.json")
-actions = spadl.from_kloppy(dataset, game_id=7584)  # pandas DataFrame, socceraction columns
-actions = spadl.add_names(actions)  # + type_name, result_name, bodypart_name
-```
-
-```console
-$ spadlstream convert --provider statsbomb --events 7584.json --lineups 7584_lineups.json \
-      --game-id 7584 > 7584.csv          # or --format json, --out FILE
-```
-
-Value actions with expected threat (v0.3; grid trained on StatsBomb open data and shipped with the package):
-```python
-from spadlstream.models import xt
-
-values = xt.rate(xt.load(), spadl.play_left_to_right(actions, home_team_id="782"))
-```
-
-Stream a match through NATS (v0.2):
-```console
-$ docker compose up -d                               # NATS with JetStream on localhost:4222
-$ spadlstream replay --provider statsbomb --events 7584.json --lineups 7584_lineups.json \
-      --game-id 7584 --speed 10 &                    # match time, 10x faster
-$ spadlstream consume --match 7584 --from-start      # one JSON action per line
-$ spadlstream serve                                  # live xT + match state (v0.3)
-```
-
-## Architecture
-An event-driven pipeline. The `ACTIONS` stream is the source of truth; everything derived from it can be rebuilt by replaying it.
+Existing SPADL tooling is batch-only and unmaintained (`socceraction`'s kloppy converter fails on `kloppy >= 3.17` and
+mirrors second-half coordinates; see [research 002](docs/research/002-kloppy-spadl.md)). spadlstream provides a
+maintained, output-compatible `kloppy -> SPADL` converter alongside a replayable streaming architecture that stays
+exact across restarts and provider corrections. Early development (`v0.1` converter and CLI work from source; not on
+PyPI yet).
 
 ```mermaid
 flowchart LR
@@ -72,39 +44,84 @@ flowchart LR
     API --> C[Python client / notebooks]
 ```
 
-Details, requirements and design decisions: [DESIGN.md](docs/DESIGN.md) and the [ADRs](docs/adr/).
+## Run it locally
 
-## Repository layout
-```
-src/spadlstream/   the package: spadl/ (v0.1), ingest/, replay/, processors/, api/, cli.py
-tests/             unit tests on synthetic data; golden tests on downloaded matches
+You need Python 3.10+, [`uv`](https://docs.astral.sh/uv/), and Docker (for NATS JetStream streaming).
+
+1. Sync dependencies from a source checkout:
+
+   ```bash
+   uv sync --locked
+   ```
+
+2. Convert a StatsBomb match to SPADL from Python or the CLI (prefix commands with `uv run`):
+
+   ```python
+   from kloppy import statsbomb
+   from spadlstream import spadl
+   from spadlstream.models import xt
+
+   dataset = statsbomb.load(event_data="7584.json", lineup_data="7584_lineups.json")
+   actions = spadl.from_kloppy(dataset, game_id=7584)  # pandas DataFrame, socceraction columns
+   actions = spadl.add_names(actions)                  # + type_name, result_name, bodypart_name
+   values = xt.rate(xt.load(), spadl.play_left_to_right(actions, home_team_id="782"))
+   ```
+
+   ```bash
+   uv run spadlstream convert --provider statsbomb --events 7584.json --lineups 7584_lineups.json \
+     --game-id 7584 > 7584.csv          # or --format json, --out FILE
+   ```
+
+3. Stream a match through NATS JetStream (`v0.2` / `v0.3`):
+
+   ```bash
+   docker compose up -d                               # NATS with JetStream on localhost:4222
+   uv run spadlstream replay --provider statsbomb --events 7584.json --lineups 7584_lineups.json \
+     --game-id 7584 --speed 10 &                      # match time, 10x faster
+   uv run spadlstream consume --match 7584 --from-start
+   uv run spadlstream serve                           # live xT + match state
+   ```
+
+## Architecture
+
+The `ACTIONS` JetStream stream is the source of truth; every downstream processor (`xT`, match state, Parquet archive)
+can be rebuilt cleanly by replaying it.
+
+```text
+src/spadlstream/   package: spadl/, ingest/, replay/, processors/, api/, cli.py
+tests/             unit tests on synthetic data; golden tests against downloaded matches
 tools/golden/      reference runner (socceraction + documented patches)
-training/          offline model training (xT, VAEP)
-notebooks/         analysis notebooks
-docs/              design, API, status, ADRs, specs, research
+docs/              design, API, status, ADRs, feature specs, and research notes
 ```
-Folders appear as their milestone lands; full layout in [DESIGN.md](docs/DESIGN.md#repository-layout).
+
+## Milestones
+
+| Feature | Milestone |
+|---|---|
+| `kloppy -> SPADL` converter, output-compatible with `socceraction` (same columns and IDs) | `v0.1` |
+| `spadlstream convert` CLI (match file to CSV / JSON) | `v0.1` |
+| Streaming through NATS JetStream; replay stored matches at any speed | `v0.2` |
+| Live xT and match state; exact totals after crashes and provider corrections | `v0.3` |
+| Browser dashboard and WebSocket API; `docker compose up` demo | `v0.4` |
+| Python client loading live or stored matches directly into pandas | `v0.5` |
+| Opta and Wyscout via kloppy; Parquet archive | `v0.6` |
+
+## Check a change
+
+```bash
+uv run ruff check
+uv run ruff format --check
+uv run mypy
+docker compose up -d                                  # NATS JetStream on localhost:4222
+SPADLSTREAM_REQUIRE_NATS=1 uv run pytest
+```
 
 ## Documentation
-| Doc | What's in it |
-|---|---|
-| [DESIGN.md](docs/DESIGN.md) | Requirements (FR/NFR), architecture, roadmap |
-| [API.md](docs/API.md) | Library, CLI, message and HTTP interfaces |
-| [STATUS.md](docs/STATUS.md) | What's done, what's next |
-| [adr/](docs/adr/) | Architecture decision records |
-| [specs/](docs/specs/) · [research/](docs/research/) | Feature specs and the research behind them |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Workflow, git, bug process |
 
-## How it's built
-Spec-anchored, AI-assisted development with Claude Code: research → approved spec → tests → code. The maintainer approves every spec and reviews every change, and CI decides when something is done. Correctness is measured against socceraction on a set of real matches (ints exact, floats ±1e-9). See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Data
-spadlstream ships **no provider data**. Tests and examples download [StatsBomb open data](https://github.com/statsbomb/open-data) at run time; its user agreement forbids redistribution and commercial use and requires crediting StatsBomb in published analysis. See [NOTICE](NOTICE).
-
-## Acknowledgements
-- [socceraction](https://github.com/ML-KULeuven/socceraction) (KU Leuven, MIT): SPADL definitions and conversion rules.
-- [kloppy](https://github.com/PySport/kloppy) (PySport, BSD-3-Clause): provider data loading.
-- [StatsBomb](https://statsbomb.com/) for the open data.
-
-## License
-[Apache-2.0](LICENSE). Third-party attribution in [NOTICE](NOTICE).
+- [docs/DESIGN.md](docs/DESIGN.md): requirements, architecture, and roadmap
+- [docs/API.md](docs/API.md): library, CLI, message, and HTTP interfaces
+- [docs/STATUS.md](docs/STATUS.md): current milestone progress
+- [docs/adr/](docs/adr/): architecture decision records
+- [docs/specs/](docs/specs/) and [docs/research/](docs/research/): feature specifications and background research
+- [CONTRIBUTING.md](CONTRIBUTING.md): spec-anchored workflow and golden-test methodology
+- [LICENSE](LICENSE) and [NOTICE](NOTICE): Apache-2.0 license and third-party data/library attributions (spadlstream ships no provider data; tests fetch [StatsBomb open data](https://github.com/statsbomb/open-data) at runtime)

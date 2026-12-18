@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="title">
+  <title id="title">spadlstream</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0F261E"/>
+      <stop offset="1" stop-color="#071510"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#10B981"/>
+      <stop offset="1" stop-color="#A3E635"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#tile)"/>
+  <rect x="0.75" y="0.75" width="126.5" height="126.5" rx="27.25" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1.5"/>
+  <!-- Pitch outline -->
+  <rect x="22" y="30" width="84" height="68" rx="8" fill="none" stroke="#34D399" stroke-opacity="0.3" stroke-width="3"/>
+  <line x1="64" y1="30" x2="64" y2="98" stroke="#34D399" stroke-opacity="0.25" stroke-width="2.5"/>
+  <circle cx="64" cy="64" r="12" fill="none" stroke="#34D399" stroke-opacity="0.25" stroke-width="2.5"/>
+  <!-- Action pass / xT stream trajectory -->
+  <path d="M34 80 Q56 76 64 56 T94 44" fill="none" stroke="url(#accent)" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="34" cy="80" r="5" fill="#10B981"/>
+  <circle cx="64" cy="56" r="5" fill="#4ADE80"/>
+  <circle cx="94" cy="44" r="7" fill="#ECFCCB"/>
+</svg>
